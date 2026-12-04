@@ -59,11 +59,11 @@ Channel 1 of the capture stream carries the voice that the assistant listens to.
 |------|-------|---------|
 | Unused | 0 | Silence: every sample is zero |
 | Voice | 1 | The voice for the assistant, after any processing that the endpoint applies. Used on channel 1 only |
-| Microphone | 2 | The unprocessed signal of one microphone; the capture layout gives the microphone's position |
+| Microphone | 2 | The signal of one microphone, before echo cancellation and noise suppression; the capture layout gives the microphone's position |
 | Beam | 3 | A beam formed from the endpoint's microphones |
 | Played | 4 | A copy of what the endpoint played, to serve as an echo reference (see below) |
 
-In a 2-channel stream from an endpoint with one microphone and no played copy, channel 1 carries the voice and channel 2 is unused. A microphone array uses the 8-channel stream size: the voice on channel 1 (often a beam that the array forms), then any other beams, its microphones and a played channel, as its capture layout (§4.3) states.
+In a 2-channel stream from an endpoint with one microphone and no played copy, channel 1 carries the voice, and channel 2 is either unused or carries the same microphone before echo cancellation and noise suppression, sample-aligned with channel 1. A microphone array uses the 8-channel stream size: the voice on channel 1 (often a beam that the array forms), then any other beams, its microphones and a played channel, as its capture layout (§4.3) states.
 
 **Played channel.** An endpoint that sets PLAYED_COPY (§4.3) carries, in a played channel, every sample that it passes to its digital-to-analog converter, after everything it mixes in, so that the assistant's echo canceller has an exact reference for sound that the assistant did not send itself. The sample that the endpoint passed to its converter at the instant it captured microphone frame *f* is carried in frame *f* + `played_copy_offset` of the capture stream. The endpoint keeps this offset fixed while the stream runs and reports it, or, if it cannot keep the offset fixed, reports `0x7FFF`. COPY_BEFORE_VOLUME and COPY_EXCLUDES_LOCAL indicate what the copy leaves out.
 
@@ -100,7 +100,7 @@ The voice then occupies the upper 24 bits of the sample, and the byte describes 
 - The endpoint writes the byte after all gain and processing on channel 1, so that no later stage alters it.
 - The byte is zero while no one is speaking. If a wireless hop saves airtime by leaving out zero low bytes, using an encapsulation that both ends support (AVB Wireless Profile, §3.7), it still saves that airtime during silence (informative).
 - The low bytes of other channels remain zero unless their kind specifies otherwise.
-- An assistant that uses the byte reads it from the raw 32-bit sample, before any conversion to 32-bit floating point. Floating point keeps 24 significant bits, so it loses the byte in any sample louder than about −42 dBFS (informative).
+- An assistant that uses the byte reads it from the raw 32-bit sample, before any conversion to 32-bit floating point. Floating point keeps 24 significant bits, so in any sample louder than about −42 dBFS it can no longer carry the byte intact (informative).
 - A listener that does not implement this profile plays the byte as audio: at most 255 units on a 2^31 full scale, which is below −138 dBFS (informative).
 
 Only information that needs to line up with the samples travels in the stream. Discrete events are sent in VOICE_EVENT (§4.6).
