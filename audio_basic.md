@@ -8,7 +8,7 @@ Version: 1.1-draft
 
 ## Stream Format
 
-Talker and listeners must use the following format:
+Talkers and listeners must use the following format:
 
 | Parameter | Value |
 |-----------|-------|
@@ -21,36 +21,36 @@ Talker and listeners must use the following format:
 
 ## SR Class
 
-Talkers and listeners must support SR Class B. Those that can handle Class A's frame rate, 8000 frames per second for each of their streams, must support SR Class A as well.
+Talkers and listeners must support SR Class B. A device that can handle Class A's frame rate of 8000 frames per second on each of its streams must also support SR Class A.
 
 | SR class | Required | Frames per second | Samples per frame at 48 kHz |
 |----------|----------|-------------------|-----------------------------|
-| B | Always | 4000, one each 250 µs interval | 12 |
-| A | Where the device can handle 8000 frames per second | 8000, one each 125 µs interval | 6 |
+| B | Always | 4000 (one every 250 µs) | 12 |
+| A | If the device can handle 8000 frames per second | 8000 (one every 125 µs) | 6 |
 
-Supporting Class B means sending and receiving Class B's own frames, 12 samples at 48 kHz, one each interval. Class A's 6-sample frames sent two to a Class B interval are required of no device, and talkers should not send them: they take twice the frames, and some bridges reserve too little for them (AVB Wireless, §4).
+To support Class B, a talker must be able to send, and a listener to receive, a Class B stream of one frame every 250 µs, carrying 12 samples per channel at 48 kHz. No device is required to handle a Class B stream sent at Class A's frame rate, two 6-sample frames every 250 µs, and talkers should not send one: it takes twice as many frames, and some bridges reserve too little bandwidth for it (AVB Wireless Profile, §4).
 
-Since every device supports Class B, any talker and listener can always meet in it.
+Because every device supports Class B, any talker and any listener share at least one SR class.
 
-Class A carries a stream with less latency, 2 ms across seven hops against Class B's 50 ms (IEEE 802.1BA). Milan requires Class A and not Class B, so a device that supports Class B alone reaches only those Milan devices that also support Class B (informative).
+Class A offers lower latency: IEEE 802.1BA allows a Class A stream 2 ms across seven hops, against 50 ms for Class B. Milan requires Class A but not Class B, so a device that supports only Class B can connect only to those Milan devices that also support Class B (informative).
 
 ---
 
 ## Channel Layout
 
-Talkers and listeners must be able to transport audio channels using the following stream sizes: a 2-channel stream, then doubling from 8 up to the largest stream one frame carries:
+Talkers and listeners must carry audio in streams of the following sizes: 2 channels, then 8 channels, doubling up to the largest stream whose frames fit in one Ethernet frame. The number of channels to carry determines the stream size:
 
-| Channels to transport | Stream size to use |
-|-----------------------|--------------------|
+| Channels to carry | Stream size to use |
+|-------------------|--------------------|
 | 1–2 | 2-channel stream |
 | 3–8 | 8-channel stream |
 | 9–16 | 16-channel stream |
 | 17–32 | 32-channel stream (Class A only) |
 
-Each of a stream's frames fits one Ethernet frame, its AVTPDU at most 1500 octets, so a stream size is required in a class only where its frame fits. At 48 kHz, Class B's frames carry up to 30 channels and Class A's up to 61: the 32-channel stream is Class A's alone, and no larger stream size fits in either class.
+Each frame of a stream must fit in one Ethernet frame, with an AVTPDU of at most 1500 octets, so a stream size is required in an SR class only if its frames fit. At 48 kHz, a Class B frame holds up to 30 channels and a Class A frame up to 61. The 32-channel stream is therefore Class A only, and no larger stream size fits in either class.
 
-Channels are always populated starting from the lowest channel number. Any unused slots in the stream are left empty.
+Channels are always assigned from the lowest channel number up. Any unused channels in the stream are left empty.
 
-Every talker and listener must support both the 2-channel and the 8-channel stream, in each SR class it supports, whatever its channel count, so a stereo device and an 8-channel device can always reach each other. If a device supports a larger stream size, it must also support all smaller stream sizes in the table above. Which channels are used within those smaller streams is up to the implementer.
+Every talker and listener must support both the 2-channel and the 8-channel stream in each SR class it supports, however many channels it has, so that a stereo device and an 8-channel device can always connect. A device that supports a larger stream size must also support every smaller size in the table above. Which of its channels a device carries in a smaller stream is up to the implementer.
 
-Support for other channel counts (e.g. 1, 4, 6) is optional.
+Support for other channel counts, such as 1, 4 or 6, is optional.
