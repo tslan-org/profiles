@@ -8,16 +8,16 @@ Version: 1.1-draft
 
 ## 1. Scope
 
-This profile covers a single 802.11 infrastructure hop: one access point that is also an AVB (or AVB Lite) bridge on its wired port, and the stations associated with it. It defines how stations get the network's time, how streams are addressed on the air, what is admitted, and how controllers discover and watch the wireless hop:
+This profile covers a single 802.11 infrastructure hop: one access point that is also an AVB (or AVB Lite) bridge on its wired port, and the stations associated with it. It defines how stations obtain the network's time, how streams are addressed over the air, which streams are admitted, and how controllers discover and monitor the wireless hop:
 
-1. **Time synchronization** (§2) in one of two modes. Mode A, the preferred mode, is IEEE 802.1AS-2020 §12, gPTP over Fine Timing Measurement or Timing Measurement with the §12.7 element in those frames. Mode B is supported as an interim carrier for platforms whose Wi-Fi stacks cannot put that element there: the grandmaster's time in the access point's beacons, mapped to the access point's TSF, with FTM measuring only the link delay.
-2. **Unicast stream translation** (§3), because 802.11 delivers group addressed frames roughly an order of magnitude slower than individually addressed frames, in both directions.
-3. **Admission** (§4): counting frames as well as bandwidth, Class B the hop's own class, and Class A only on an access point that can carry it, where a controller allows it.
-4. **Discovery and status** (§5): a status query that tells controllers which interfaces are wireless, which access point a station uses, and how the hop's link and time hold.
+1. **Time synchronization** (§2), in one of two modes. Mode A, the preferred mode, is IEEE 802.1AS-2020 §12: gPTP over Fine Timing Measurement (FTM) or Timing Measurement (TM), with the §12.7 element carried in those frames. Mode B is supported as an interim carrier for platforms whose Wi-Fi stacks cannot place that element in those frames. In Mode B, the access point's beacons carry the grandmaster's time, mapped to the access point's TSF, and FTM measures only the link delay.
+2. **Unicast stream translation** (§3), because, in both directions, 802.11 delivers group addressed frames roughly an order of magnitude more slowly than individually addressed frames.
+3. **Admission** (§4), which counts frames as well as bandwidth, treats Class B as the hop's primary class, and admits Class A only on an access point that can carry it, and only if a controller allows it.
+4. **Discovery and status** (§5): a status query that tells controllers which interfaces are wireless, which access point a station is associated with, and the state of the hop's link and time synchronization.
 
-Mode B and unicast translation are interim: when a platform exposes the standard carriers (802.1AS-2020 §12 over FTM or TM, 802.11aa GCR/DMS for group delivery), implementations should migrate to them. The wire formats are chosen so that migration changes the carrier, not the payload.
+Mode B and unicast translation are interim measures. When a platform exposes the standard carriers (IEEE 802.1AS-2020 §12 over FTM or TM, and IEEE 802.11aa GCR/DMS for group delivery), implementations should migrate to them. The wire formats are chosen so that migration changes the carrier but not the payload.
 
-Class B is the wireless hop's own class: its formats take half the frames of Class A's (§4). IEEE 802.1BA excludes Class A over 802.11 media, whose latency cannot meet Class A's 2 ms bound; this profile admits Class A as an exception, on an access point that can carry it and only where a controller allows it, so that talkers that send only Class A, as Milan requires and most Milan devices do, can reach stations (§4).
+Class B is the wireless hop's primary class: formats sized for Class B use half as many frames as formats sized for Class A (§4). IEEE 802.1BA excludes Class A over 802.11 media, whose latency cannot meet Class A's 2 ms bound. This profile nevertheless admits Class A as an exception, on an access point that can carry it and only if a controller allows it, so that talkers that send only Class A (as Milan requires, and as most Milan devices do) can reach stations (§4).
 
 ---
 
@@ -25,41 +25,41 @@ Class B is the wireless hop's own class: its formats take half the frames of Cla
 
 ### 2.1 Two Modes
 
-A station recovers grandmaster time in one of two modes, never both at once. Mode A is preferred; Mode B is supported where a platform cannot run Mode A:
+A station recovers grandmaster time in one of two modes, never in both at once. Mode A is preferred; Mode B is supported for platforms that cannot run Mode A:
 
 | | Mode A, 802.1AS over FTM or TM | Mode B, beacon carrier |
 |---|---|---|
-| Grandmaster time | The §12.7 element in the access point's FTM or TM frames (§2.3) | The access point's beacons, mapped to its TSF (§2.4) |
+| Grandmaster time | Carried in the IEEE 802.1AS-2020 §12.7 element in the access point's FTM or TM frames (§2.3) | Carried in the access point's beacons, mapped to the access point's TSF (§2.4) |
 | FTM or TM | Carries time and measures the link delay | FTM measures the link delay only |
-| Platform needs | Vendor elements in FTM or TM frames, and the counter their timestamps run on mapped to gPTP time in hardware | Writable Beacon and Probe Response vendor elements |
-| IEEE 802.1AS port | Yes, asCapable as §12.4 sets it | No: asCapable is FALSE (§2.4) |
-| Typical accuracy | Within about a microsecond | About a millisecond, bounded by the access point's capture of its two clocks |
+| Platform needs | Vendor elements in FTM or TM frames, and a mapping, made in hardware, from the counter that their timestamps use to gPTP time | Writable vendor elements in Beacon and Probe Response frames |
+| IEEE 802.1AS port | Yes, with asCapable set as IEEE 802.1AS-2020 §12.4 specifies | No: asCapable is FALSE (§2.4) |
+| Typical accuracy | Within about a microsecond | About a millisecond, limited by the gap between the access point's captures of its two clocks |
 
-The two cannot be combined by converting FTM timestamps through the beacon's TSF mapping. FTM's timestamps run on the responder's FTM counter, in picoseconds, 48 bits wide on the wire and wrapping every 281.475 s; the TSF is a different clock with a different epoch. A station that treated them as one put itself 47,243 s off once the TSF grew past the FTM counter's range. FTM's `t1` reaches grandmaster time only through the §12.7 element in the FTM frame itself, or a mapping from gPTP time to the FTM counter made in hardware at the access point: that is Mode A.
+The two modes cannot be combined by converting FTM timestamps to grandmaster time through the beacon's TSF mapping. FTM's `t1` and `t4` are taken from the responder's FTM counter, which counts in picoseconds, is 48 bits wide on the wire, and wraps every 281.475 s. The TSF is a different clock with a different epoch. A station that treated the two as one clock ended up 47,243 s off once the TSF grew past the FTM counter's range. FTM's `t1` can be converted to grandmaster time only through the IEEE 802.1AS-2020 §12.7 element in the FTM frame itself, or through a mapping from gPTP time to the FTM counter made in hardware at the access point. That is Mode A.
 
 ### 2.2 Announce and Signaling, Both Modes
 
-Neither the beacon element nor FTM carries the grandmaster's priority, clock quality or `stepsRemoved`. The access point shall send §12.2 Announce, individually addressed, and gPTP-capable Signaling to each associated station, and shall process the message interval request TLV in the station's Signaling as §12.8.2 specifies: `logTimeSyncInterval` -3 by default, 127 to stop, 126 for the initial value, -128 for no change, and unsupported values ignored, with `logLinkDelayInterval` sent as -128 and ignored on 802.11. In Mode B every station receives the same beacon element, which cannot follow one station's request: the access point applies the request to what it sends that station alone, and a station that asked it to stop ignores the beacon element. A station sends standard Signaling; it needs no custom frames or elements of its own.
+Neither the beacon element nor FTM carries the grandmaster's priority, clock quality or `stepsRemoved`. The access point shall send IEEE 802.1AS-2020 §12.2 Announce messages, individually addressed, and gPTP-capable Signaling messages to each associated station. It shall process the message interval request TLV in each station's Signaling as IEEE 802.1AS-2020 §12.8.2 specifies: for `logTimeSyncInterval`, -3 is the default, 127 means stop, 126 means the initial value, -128 means no change, and unsupported values are ignored; `logLinkDelayInterval` is sent as -128 and ignored on 802.11. In Mode B, every station receives the same beacon element, so the element cannot follow any one station's request. The access point applies a station's request only to what it sends to that station, and a station that has asked the access point to stop ignores the beacon element. A station sends standard Signaling and needs no custom frames or elements of its own.
 
 ### 2.3 Mode A: 802.1AS over FTM or TM
 
-Mode A is IEEE 802.1AS-2020 §12, over Fine Timing Measurement or, where both ends support it, Timing Measurement (§12.3). The access point fills the §12.7 element in its FTM or TM frames from a coherent snapshot in its transmit path, without blocking. Over TM, asCapable does not depend on burst parameters (§12.4 c) 1)). Points that implementations found over FTM:
+Mode A is IEEE 802.1AS-2020 §12, running over Fine Timing Measurement or, if both ends support it, over Timing Measurement (IEEE 802.1AS-2020 §12.3). The access point fills the §12.7 element in its FTM or TM frames from a coherent snapshot taken in its transmit path, without blocking. Over TM, asCapable does not depend on burst parameters (IEEE 802.1AS-2020 §12.4 c) 1)). Implementations running over FTM identified the following points:
 
-- **Timestamps.** All four are in picoseconds. `t1`, FTM departure, and `t4`, the acknowledgement's arrival, are on the responder's FTM counter, 48 bits on the wire: compare and difference them modulo 2^48, or a wrap looks like a step back. `t2` and `t3` are on the initiator's counter.
-- **Pairing.** The element's Follow_Up describes the previous measurement's `t1`, with `correctionField` = rateRatio × (`t1` − the upstream transmit time) + the upstream correction (§12.5.1.4.6). It pairs with its measurement by the FTM dialog token; its `sequenceId` is the port's own counter.
-- **The station's reference.** `preciseOriginTimestamp` + `correctionField` + (RTT ÷ 2) × rateRatio, against its local `t2`.
-- **Round trip.** The neighbor rate comes from the first and last `t1` against `t2` in a burst; RTT = (`t4` − `t1`) − (`t3` − `t2`) × rate, which also corrects the turnaround for the clocks' relative rate (−53 ppm over a 104 µs turnaround is −5.5 ns); the quartet with the lowest RTT wins. An entry with an RTT below zero or above 2 µs, a response or turnaround above 1 ms, or no single matching element is discarded.
-- **Mapping at the access point.** The access point's FTM counter shall be mapped to its gPTP time with hardware precision. With gPTP and the radio on separate chips, a mapping by message round trip left about 6.4 ms of ambiguity; a shared hardware edge, a PTP pulse latched by the radio, was needed.
-- **Burst parameters.** §12.6 requires the station to ask for one burst per request, of three frames and then two on retry (Table 12-2), with a Burst Duration and Min Delta FTM that follow the sync interval, 64 ms and 10 ms at the default of log -3 (Table 12-3); this profile recommends shorter ones (the next point). Where a platform grants other parameters, such as one burst of eight frames every 125 ms with frames 2 ms apart, stations may use them as an interim measure. An FTM link is asCapable only when three- or two-frame bursts are granted (§12.4), so with larger bursts asCapable stays FALSE; implementations should report the granted parameters and why asCapable is FALSE (§5).
-- **Burst sizing against responder capacity.** A station whose `currentLogSyncInterval` is above -5, as at the default of -3, should request the Burst Duration and Min Delta FTM that Table 12-3 gives log -5, 16 ms and 2.5 ms. Where the access point answers Request incapable, which forbids the same request again but not a different one (IEEE 802.11-2020 Table 9-278), the station requests those for its own sync interval. This departs from §12.6, which ties both to `currentLogSyncInterval`. Only the station can make the change: a responder may grant no shorter Min Delta FTM than was requested (IEEE 802.11-2020 §11.21.6.3). The burst stays three frames, or two on retry, so asCapable is unaffected (§12.4), and each session holds the responder for less time, so one access point serves more stations: three at log -3 need 24 sessions a second. A reference implementation's responder served at least 29 sessions a second at log -5 sizing against about 18 at log -3, with the same accuracy against wired gPTP (mean +13 ns, standard deviation 32 ns, against −20 ns and 33 ns), and three stations at 8 sessions a second each kept 97 to 99% of their sync intervals (informative).
-- **Comebacks and re-phasing.** A responder busy with one station's burst may refuse another's request with Request failed and a wait in whole seconds (IEEE 802.11-2020 Table 9-278). At log -3 a second is eight sync intervals, so a refused station that resumes a fixed schedule returns at the same point in the schedule that crowded it out and is refused again; a reference implementation saw one station shut out for 25 to 88 s (informative). After a refused or failed session, or one that took more than two sync intervals, a station should, once any wait the responder set has passed, restart its schedule after a random delay of up to one sync interval, and it should start its first session at a random point in the interval. This works only if every station on the access point does it: a station that re-phases while others keep a fixed schedule takes their slot.
-- **Channel width.** The access point keeps a fixed channel width: a responder recalibrating as the width changed stepped the round trip by 12.5 ns.
+- **Timestamps.** All four timestamps are in picoseconds. `t1`, the departure of the FTM frame, and `t4`, the arrival of its acknowledgement, are taken from the responder's FTM counter, which is 48 bits wide on the wire. Compare and subtract them modulo 2^48; otherwise a wrap of the counter looks like a step backward. `t2` and `t3` are taken from the initiator's counter.
+- **Pairing.** The Follow_Up in the element describes `t1` of the previous measurement, with `correctionField` = rateRatio × (`t1` − the upstream transmit time) + the upstream correction (IEEE 802.1AS-2020 §12.5.1.4.6). The Follow_Up is paired with its measurement by the FTM dialog token; its `sequenceId` is taken from the port's own counter.
+- **The station's reference.** The station pairs `preciseOriginTimestamp` + `correctionField` + (RTT ÷ 2) × rateRatio with its local `t2`.
+- **Round trip.** The neighbor rate is derived from the first and last `t1` of a burst against the corresponding `t2`. RTT = (`t4` − `t1`) − (`t3` − `t2`) × rate, which also corrects the turnaround time for the relative rate of the two clocks (−53 ppm over a 104 µs turnaround is −5.5 ns). The quartet with the lowest RTT is used. An entry is discarded if its RTT is below zero or above 2 µs, if its response or turnaround time is above 1 ms, or if it has no single matching element.
+- **Mapping at the access point.** The access point's FTM counter shall be mapped to its gPTP time with hardware precision. In an access point with gPTP and the radio on separate chips, a mapping made by message round trip left about 6.4 ms of ambiguity. A shared hardware edge was needed: a PTP pulse latched by the radio.
+- **Burst parameters.** IEEE 802.1AS-2020 §12.6 requires the station to ask for one burst per request, of three frames, or of two frames on a retry (Table 12-2), with a Burst Duration and Min Delta FTM that depend on the sync interval: 64 ms and 10 ms at the default of log -3 (Table 12-3). This profile recommends shorter values (see the next point). If a platform grants other parameters, such as one burst of eight frames every 125 ms with frames 2 ms apart, stations may use them as an interim measure. An FTM link is asCapable only when three- or two-frame bursts are granted (IEEE 802.1AS-2020 §12.4), so with larger bursts asCapable stays FALSE. Implementations should report the granted parameters and the reason asCapable is FALSE (§5).
+- **Burst sizing against responder capacity.** A station whose `currentLogSyncInterval` is above -5, such as one at the default of -3, should request the Burst Duration and Min Delta FTM that IEEE 802.1AS-2020 Table 12-3 gives for log -5: 16 ms and 2.5 ms. If the access point answers with Request incapable, which forbids repeating the same request but not making a different one (IEEE 802.11-2020 Table 9-278), the station requests the values for its own sync interval. This departs from IEEE 802.1AS-2020 §12.6, which ties both parameters to `currentLogSyncInterval`. Only the station can make this change, because a responder may grant no Min Delta FTM shorter than the one requested (IEEE 802.11-2020 §11.21.6.3). The burst stays at three frames, or two on a retry, so asCapable is unaffected (IEEE 802.1AS-2020 §12.4). Each session occupies the responder for less time, so one access point can serve more stations: three stations at log -3 need 24 sessions a second. A reference implementation's responder served at least 29 sessions a second with log -5 sizing, against about 18 with log -3 sizing, at the same accuracy against wired gPTP (mean +13 ns and standard deviation 32 ns, against −20 ns and 33 ns), and three stations at 8 sessions a second each kept 97 to 99% of their sync intervals (informative).
+- **Comebacks and re-phasing.** A responder that is busy with one station's burst may refuse another station's request with Request failed and a wait time in whole seconds (IEEE 802.11-2020 Table 9-278). At log -3, one second is eight sync intervals, so a refused station that resumes a fixed schedule returns at the same point in the schedule at which it was crowded out, and is refused again. In a reference implementation, one station was shut out for 25 to 88 s (informative). After a refused or failed session, or a session that took more than two sync intervals, a station should, once any wait time set by the responder has passed, restart its schedule after a random delay of up to one sync interval. A station should also start its first session at a random point in the sync interval. This works only if every station on the access point does it: a station that re-phases while the others keep a fixed schedule takes one of their slots.
+- **Channel width.** The access point keeps a fixed channel width. A responder that recalibrated when the channel width changed introduced a 12.5 ns step in the round trip.
 
-A reference implementation reached, between bridge and station, all edges typically within 1 µs (95% within 0.48 to 0.88 µs, worst 1.06 µs), and within −480 to +643 ns while carrying a Class B stream at 4000 frames a second. It recovered in about 1 s after losing Sync, 2 s after a reset, and 8 s after losing Announce. These are informative, not bounds.
+With a reference implementation, the once-a-second pulses that the bridge and the station each raise on the gPTP second were typically within 1 µs of each other (95% within 0.48 to 0.88 µs, worst 1.06 µs), and within −480 to +643 ns while a Class B stream at 4000 frames a second was being carried. The implementation recovered in about 1 s after losing Sync, 2 s after a reset, and 8 s after losing Announce. These figures are informative, not bounds.
 
 ### 2.4 Mode B: Beacon Carrier
 
-A Mode B station's Wi-Fi port is not an IEEE 802.1AS port: its time comes from this profile, not from §12, so it reports asCapable FALSE for the port in GET_AVB_INFO, and GET_WIRELESS_STATUS (§5) shows the mode and whether its time is locked.
+A Mode B station's Wi-Fi port is not an IEEE 802.1AS port, because its time comes from this profile rather than from IEEE 802.1AS-2020 §12. The station therefore reports asCapable FALSE for the port in GET_AVB_INFO, and GET_WIRELESS_STATUS (§5) shows the mode and whether the station's time is locked.
 
 #### 2.4.1 The Beacon Time Element
 
@@ -69,38 +69,38 @@ The access point shall publish one 802.11 Vendor Specific element in its Beacon 
 |-------|-------|-------|
 | Element ID | 1 byte | 221 |
 | Length | 1 byte | 90, or 92 with the capture bracket |
-| Organization identifier and sub-ID | 6 bytes | `8C:1F:64:36:C0:06`: the MA-S `8C-1F-64-36-C` in the first 36 bits and AVB Wireless sub-ID `0x006` in the last 12, as the profile family's other identifiers are built |
+| Organization identifier and sub-ID | 6 bytes | `8C:1F:64:36:C0:06`: the MA-S `8C-1F-64-36-C` in the first 36 bits and the AVB Wireless sub-ID `0x006` in the last 12, built in the same way as the profile family's other identifiers |
 | Follow_Up | 76 bytes | The content of the IEEE 802.1AS-2020 §12.7 element: the PTP common header, `preciseOriginTimestamp`, and the Follow_Up information TLV |
 | AP TSF | 8 bytes | The access point's TSF in microseconds, unsigned, little-endian |
-| Capture bracket | 2 bytes, optional | Microseconds between the two captures, unsigned, little-endian, `0xFFFF` when not known |
+| Capture bracket | 2 bytes, optional | The time between the two captures in microseconds, unsigned, little-endian; `0xFFFF` when not known |
 
-In the beacon element, `preciseOriginTimestamp` plus `correctionField` give the grandmaster's time at the instant the access point sampled its TSF, not at the departure of an FTM or TM frame as in §12.7; the Follow_Up's other fields keep their §12.7 meaning. The access point shall sample the gPTP time and the TSF as nearly simultaneously as the platform allows. Any residual gap should be one-sided, gPTP sampled first, so stations can follow the envelope of the samples (§2.4.3). When the beacon goes out does not matter: the station's TSF follows the access point's through each beacon's Timestamp field. Where the platform installs vendor elements by a call, both values are refreshed in the same call, so a beacon never pairs one refresh's gPTP time with another's TSF. An access point whose gPTP and radio are on separate chips does not learn the gap until the element is installed, so it normally leaves the capture bracket out.
+In the beacon element, `preciseOriginTimestamp` plus `correctionField` give the grandmaster's time at the instant the access point sampled its TSF, not at the departure of an FTM or TM frame as in IEEE 802.1AS-2020 §12.7. The Follow_Up's other fields keep their §12.7 meaning. The access point shall sample the gPTP time and the TSF as nearly simultaneously as the platform allows. Any residual gap should be one-sided, with the gPTP time sampled first, so that stations can track the envelope of the samples (§2.4.3). The time at which the beacon is transmitted does not matter, because the station's TSF follows the access point's TSF through each beacon's Timestamp field. If the platform installs vendor elements through an API call, both values are refreshed in the same call, so that a beacon never pairs the gPTP time from one refresh with the TSF from another. An access point whose gPTP and radio are on separate chips does not learn the size of the gap until the element is installed, so it normally omits the capture bracket.
 
-Platforms that model a vendor element as a 3-octet OUI and a type octet see this one as OUI `8C:1F:64`, type `0x36`, and data starting `C0 06`; stations match all three.
+Platforms that model a vendor element as a 3-octet OUI followed by a type octet see this element as OUI `8C:1F:64`, type `0x36`, and data starting with `C0 06`. Stations match on all three.
 
-The access point refreshes the element from its own gPTP state at its Sync interval, 125 ms, without blocking its wired gPTP: a refresh that stalls the wired port's Pdelay exchange costs its asCapable. It shall keep the TLV's `gmTimeBaseIndicator` and `lastGmPhaseChange` current, so stations see a change of grandmaster rather than inferring one from a jump.
+The access point refreshes the element from its own gPTP state at its Sync interval of 125 ms, without blocking its wired gPTP: a refresh that stalls the Pdelay exchange on the wired port causes that port to lose asCapable. The access point shall keep `gmTimeBaseIndicator` and `lastGmPhaseChange` in the TLV current, so that stations see a change of grandmaster rather than inferring one from a jump.
 
-Earlier drafts published the §12.7 element unchanged with the TSF in a second element, `8C:1F:64` subtype `0x01`, and a first implementation joined them as `8C:1F:64` subtype `0x00`. `8C-1F-64` is the IEEE block shared by every MA-S assignment in it, so the identifier now carries the full MA-S and a sub-ID, as this profile family's other identifiers do. Stations may accept the earlier forms during migration.
+Earlier drafts published the IEEE 802.1AS-2020 §12.7 element unchanged, with the TSF in a second element (`8C:1F:64` subtype `0x01`), and a first implementation combined the two as `8C:1F:64` subtype `0x00`. Because `8C-1F-64` is the IEEE block shared by every MA-S assignment within it, the identifier now carries the full MA-S and a sub-ID, as the other identifiers in this profile family do. Stations may accept the earlier forms during migration.
 
 #### 2.4.2 Link Delay by FTM
 
-Where the access point runs an FTM responder (§2.5), the station measures the link delay with FTM, for example a burst of 16 frames every 200 ms. In Mode B, FTM timestamps never become time samples.
+If the access point runs an FTM responder (§2.5), the station measures the link delay with FTM, for example with a burst of 16 frames every 200 ms. In Mode B, FTM timestamps are never used as time samples.
 
-- Below about a metre the true round trip is about zero, and the computed one lands at or below zero. A link delay limited to zero there is acceptable.
-- A small negative round trip can arrive as two's complement in an unsigned field: filter on the signed value being positive, not on it being neither zero nor all ones.
-- An invalid measurement never becomes a sample. On other failures the station keeps the last good link delay.
+- At distances below about a metre, the true round trip is about zero, and the computed round trip comes out at or below zero. A link delay clamped to zero in this case is acceptable.
+- A small negative round trip can arrive as a two's complement value in an unsigned field. Filter on the signed value being positive, not on the value being neither zero nor all ones.
+- An invalid measurement is never used as a sample. On any other failure, the station keeps the last good link delay.
 
-Without FTM the station assumes a fixed link delay; sub-microsecond phase is then not to be expected.
+Without FTM, the station assumes a fixed link delay. Sub-microsecond phase accuracy is then not to be expected.
 
 #### 2.4.3 Station Recovery
 
-1. The rate comes from the station's own TSF, which its hardware keeps locked to the access point's TSF through beacon Timestamp fields, and which it reads locally.
-2. Each beacon element gives an offset `O = gPTP_marker - TSF_marker × 1000 + link_delay`, in nanoseconds, where `gPTP_marker` is its `preciseOriginTimestamp` plus `correctionField` and `TSF_marker` its AP TSF; grandmaster time is `O_filtered + STA_TSF_now × 1000`.
-3. Beacons go out every 102.4 ms while the element refreshes every 125 ms, so about a fifth repeat the last element. The station deduplicates on `preciseOriginTimestamp`; processing a repeat again aliases the rate. Some Wi-Fi stacks pass a station only some of its access point's beacons, one in ten on one platform, about one a second, whichever way the station reads them. The rate between elements still comes from the TSF, which the hardware keeps locked through every beacon, so recovery works at that rate, as the reference figures below were measured at it, and §2.6 times a Mode B station's windows from the rate its elements arrive at.
-4. The access point's capture gap is one-sided, so the station tracks the upper envelope of `O`, not its mean, which sits tens of milliseconds off.
-5. On a change of `gmTimeBaseIndicator`, the station applies `lastGmPhaseChange` to its offset where it is known and small, within its envelope's step thresholds, and acquires again only on a large or unknown step. An access point that loses its upstream for a moment becomes its own grandmaster and back while its clock carries on, so a brief change costs no lock.
+1. The station derives the rate from its own TSF, which it reads locally and which its hardware keeps locked to the access point's TSF through the Timestamp fields of beacons.
+2. Each beacon element gives an offset `O = gPTP_marker - TSF_marker × 1000 + link_delay`, in nanoseconds, where `gPTP_marker` is the element's `preciseOriginTimestamp` plus `correctionField`, and `TSF_marker` is the element's AP TSF. Grandmaster time is then `O_filtered + STA_TSF_now × 1000`.
+3. Beacons are sent every 102.4 ms, while the element is refreshed every 125 ms, so about a fifth of beacons repeat the previous element. The station deduplicates elements on `preciseOriginTimestamp`, because processing a repeated element a second time aliases the rate. Some Wi-Fi stacks pass a station only some of its access point's beacons, whichever way the station reads them: on one platform, one beacon in ten, or about one a second. Between elements, the rate still comes from the TSF, which the hardware keeps locked through every beacon, so recovery works at that reduced rate; the reference figures below were measured at it. §2.6 accordingly sets the length of a Mode B station's windows from the rate at which its elements arrive.
+4. The access point's capture gap is one-sided, so the station tracks the upper envelope of `O` rather than its mean, which lies tens of milliseconds below the true offset.
+5. On a change of `gmTimeBaseIndicator`, the station applies `lastGmPhaseChange` to its offset if that phase change is known and small, that is, within the step thresholds of its envelope tracker, and acquires again only on a large or unknown step. An access point that briefly loses its upstream time source becomes its own grandmaster and then reverts, while its clock continues to run, so a brief change of this kind does not cause a loss of lock.
 
-An example envelope tracker (informative), as a reference implementation used: acquire with 16 samples of peak hold, then one step; then rise toward higher samples by at most 0.4 ms a sample, and otherwise decay by 0.1 ms a sample; step again on a jump of more than 100 ms up, or eight samples in a row more than 350 ms down. With an access point whose gPTP and TSF are on separate chips, it locked about 28 s after association, its own servo error at a median of 0.53 ms, 95% within 1.45 ms and 99% within 1.85 ms, and its rate within ±10 ppm. An access point sampling both clocks on one chip should do much better.
+An example envelope tracker (informative), as used by a reference implementation: acquire with 16 samples of peak hold, followed by one step; then rise toward higher samples by at most 0.4 ms per sample, and otherwise decay by 0.1 ms per sample; step again on an upward jump of more than 100 ms, or when eight samples in a row are more than 350 ms down. With an access point whose gPTP and TSF are on separate chips, this tracker locked about 28 s after association, with its own servo error at a median of 0.53 ms, 95% within 1.45 ms and 99% within 1.85 ms, and its rate within ±10 ppm. An access point that samples both clocks on one chip should do much better.
 
 ### 2.5 Access Point Requirements
 
@@ -109,180 +109,180 @@ The access point:
 1. Runs an FTM responder on its access point interface and sets the FTM Responder Extended Capability.
 2. Keeps a fixed channel width.
 3. Sends individually addressed Announce and gPTP-capable Signaling to each station (§2.2).
-4. In Mode A, fills the §12.7 element in its FTM or TM frames from a coherent snapshot, maps the counter their timestamps run on to gPTP time in hardware, and over FTM grants the burst parameters of §12.6 (Tables 12-2 and 12-3) and those of log -5 (§2.3), reporting what it grants.
-5. In Mode B, publishes the beacon time element (§2.4.1), refreshed without blocking its wired gPTP.
+4. In Mode A, fills the IEEE 802.1AS-2020 §12.7 element in its FTM or TM frames from a coherent snapshot, maps the counter that their timestamps use to gPTP time in hardware, and, over FTM, grants both the burst parameters of IEEE 802.1AS-2020 §12.6 (Tables 12-2 and 12-3) and those for log -5 (§2.3), reporting the parameters it grants.
+5. In Mode B, publishes the beacon time element (§2.4.1) and refreshes it without blocking its wired gPTP.
 
 ### 2.6 Station Behavior, Both Modes
 
-- **Power save.** A station stays in active mode while it is synchronized or streaming: power save drops beacons and FTM frames, and the radio's clock may not be readable while it sleeps.
-- **A new time source.** A new BSSID, or the access point's TSF going backward by more than a second on three beacons in a row, which marks an access point reset, is a new time source: the station discards its markers and fits and acquires again. The TSF is 64 bits in microseconds and does not wrap in practice.
-- **Locked and holdover.** A station's time is locked once it has finished acquiring, its servo has converged by its own measure, and it has applied a time element recently: in Mode A, within the last three Sync intervals (375 ms at log -3); in Mode B, within the last three intervals between the elements that reach it, as it measures them, about 375 ms where its stack passes every beacon and about 3 s where it passes one in ten (§2.4.3). A Mode B port is not an IEEE 802.1AS port (§2.4), so 802.1AS's syncReceiptTimeout does not govern it. It is holding over when it was locked and has applied none within that window. In Mode B, acquiring ends with the first step after the envelope's peak hold (§2.4.3).
-- **Until locked.** A station should not present media until its time is locked: a listener mutes, and a talker holds off or sends with presentation times marked invalid (`tv` 0). On loss of lock it gates again.
+- **Power save.** A station stays in active mode while it is synchronized or streaming, because power save drops beacons and FTM frames, and the radio's clock may not be readable while the radio sleeps.
+- **A new time source.** A new BSSID is a new time source, and so is the access point's TSF going backward by more than a second on three beacons in a row, which indicates an access point reset. When it detects a new time source, the station discards its markers and fits, and acquires again. The TSF is a 64-bit count of microseconds and does not wrap in practice.
+- **Locked and holdover.** A station's time is locked once three conditions hold: the station has finished acquiring, its servo has converged by its own measure, and it has applied a time element recently. In Mode A, "recently" means within the last three Sync intervals (375 ms at log -3). In Mode B, it means within the last three intervals between the elements that reach the station, as the station measures them: about 375 ms if its stack passes every beacon, and about 3 s if its stack passes one in ten (§2.4.3). A Mode B port is not an IEEE 802.1AS port (§2.4), so the IEEE 802.1AS syncReceiptTimeout does not govern it. A station is holding over when its time was locked but it has applied no time element within that window. In Mode B, acquiring ends with the first step after the envelope tracker's peak hold (§2.4.3).
+- **Until locked.** A station should not present media until its time is locked: a listener mutes, and a talker either holds off sending or sends with presentation times marked invalid (`tv` 0). On loss of lock, the station gates its media again.
 
 ### 2.7 Migration
 
-When a platform can put vendor elements in FTM or TM frames and map their timestamps' counter in hardware, it moves from Mode B to Mode A, and may stop publishing the beacon time element. Parsers treat the beacon element as optional from the start.
+When a platform can place vendor elements in FTM or TM frames and map the counter that their timestamps use to gPTP time in hardware, it moves from Mode B to Mode A and may stop publishing the beacon time element. Parsers treat the beacon element as optional from the start.
 
 ---
 
 ## 3. Stream Transport Addressing over Wi-Fi
 
-802.11 penalizes group addressed data frames in both directions. Downlink, they are buffered to the DTIM beacon cycle and are neither acknowledged nor retried (IEEE 802.11 10.3.6). Uplink, embedded drivers commonly throttle them regardless of the standard's allowance. Measured on a representative embedded platform with 234-byte stream frames, group addressing delivered roughly 400 packets per second downlink and 320 uplink, against 8300 and 4800 individually addressed, below the 4000 packets per second one Class B stream requires. Every serious WLAN vendor converts multicast to unicast for exactly this reason, and RFC 9119 documents the problem as inherent to 802.11.
+802.11 penalizes group addressed data frames in both directions. On the downlink, they are buffered to the DTIM beacon cycle and are neither acknowledged nor retried (IEEE 802.11 10.3.6). On the uplink, embedded drivers commonly throttle them, regardless of what the standard allows. Measured on a representative embedded platform with 234-byte stream frames, group addressing delivered roughly 400 packets per second downlink and 320 uplink, against 8300 and 4800 with individual addressing. The group addressed rates are below the 4000 packets per second that one Class B stream requires. Every serious WLAN vendor converts multicast to unicast for exactly this reason, and RFC 9119 documents the problem as inherent to 802.11.
 
-The rules below are DMS-equivalent behavior, not IEEE 802.11 DMS: real DMS wraps the group addressed MSDU in an individually addressed A-MSDU and is negotiated with Action frames. Where 802.11aa DMS/GCR is actually available, it satisfies this section.
+The rules below give behavior equivalent to DMS, but they are not IEEE 802.11 DMS: real DMS wraps the group addressed MSDU in an individually addressed A-MSDU and is negotiated with Action frames. If 802.11aa DMS/GCR is actually available, it satisfies this section.
 
 ### 3.1 General Rule
 
-Stream data frames on the WLAN shall be individually addressed, in both directions. Stream identity is not affected: the AVTP `stream_id` rides in every stream AVTPDU (IEEE 1722 4.4.4.8) and remains the stream's identity end to end. The destination MAC on the wireless hop is transport addressing only, exactly as in AVB Lite unicast transport.
+Stream data frames on the WLAN shall be individually addressed in both directions. This does not affect stream identity: the AVTP `stream_id` is carried in every stream AVTPDU (IEEE 1722 4.4.4.8) and remains the stream's identity end to end. The destination MAC address on the wireless hop serves only as transport addressing, exactly as in AVB Lite unicast transport.
 
 ### 3.2 Bridge (AP) Downlink Translation
 
-For streams flowing wired-to-wireless, the bridge shall re-address each stream frame from its advertised (group) destination address to the individual address of the listening station:
+For streams flowing from the wired side to the wireless side, the bridge shall re-address each stream frame from its advertised (group) destination address to the individual address of the listening station:
 
-1. The mapping is derived entirely from SRP state the bridge already holds: the Talker Advertise gives `stream_id` to advertised destination address; the Listener Ready received on the wireless port gives `stream_id` to the declaring station's MAC (taken from the MRPDU source address, since the Listener attribute itself carries only a StreamID). IEEE 802.1Q 35.2.2.8.3 guarantees one stream per destination address, so the advertised DA is a valid lookup key at forwarding time.
-2. Wired-side SRP and ATDECC state are not modified: upstream devices, and Milan's (Stream ID, Stream Destination MAC Address, Stream VLAN ID) triple, continue to see the advertised MAAP destination address.
-3. Multiple wireless listeners on one stream receive per-listener unicast copies, up to a bridge-defined fan-out limit. Beyond the limit the bridge shall not escalate to group addressing on the wireless port (that would degrade every listener below a single stream's rate); additional listeners are simply not served, and the condition should be made observable (§5).
+1. The mapping is derived entirely from SRP state that the bridge already holds. The Talker Advertise maps `stream_id` to the advertised destination address, and the Listener Ready received on the wireless port maps `stream_id` to the declaring station's MAC address, which is taken from the MRPDU source address because the Listener attribute itself carries only a StreamID. IEEE 802.1Q 35.2.2.8.3 guarantees one stream per destination address, so the advertised DA is a valid lookup key at forwarding time.
+2. SRP and ATDECC state on the wired side is not modified. Upstream devices continue to see the advertised MAAP destination address, and Milan's (Stream ID, Stream Destination MAC Address, Stream VLAN ID) triple continues to contain it.
+3. Multiple wireless listeners on one stream each receive their own unicast copy, up to a fan-out limit defined by the bridge. Beyond that limit, the bridge shall not switch to group addressing on the wireless port, because doing so would reduce delivery to every listener below a single stream's rate. Additional listeners are simply not served, and the condition should be made observable (§5).
 4. A group addressed stream frame with no resolved listener mapping may be forwarded unchanged as a compatibility fallback.
 
 ### 3.3 Wireless Talker Targeting
 
 A station acting as a talker shall address its stream frames as follows:
 
-1. **In SRP and ATDECC declarations**, the talker advertises a normal MAAP-allocated (or locally administered) multicast destination address. A station's globally administered factory MAC is not a legal SRP `destination_address` (802.1Q 35.2.2.8.3 permits only multicast or locally administered addresses), and the advertised DA is what wired listeners and bridges must continue to see.
-2. **On the air**, the talker transmits stream frames individually addressed using a carrier destination: the BSSID with the locally administered (U/L) bit set. Any individual MSDU destination earns the unicast air treatment, since the 802.11 receiver address is the BSSID for every uplink frame regardless, but split AP architectures (host processor plus radio coprocessor) commonly consume an MSDU addressed to the AP's own MAC inside the radio and never deliver it to the bridge host, so the plain BSSID must not be used. Flipping the U/L bit yields a deterministic locally administered unicast carrier that needs no discovery and collides with no real device. The bridge restores the talker's advertised destination address on wired egress, keyed by `stream_id`, so the carrier value is otherwise opaque.
-3. Where the listener is another station in the same BSS, per-listener unicast copies addressed per AVB Lite unicast transport apply; the AP relays individually addressed frames without the group addressed penalty.
+1. **In SRP and ATDECC declarations**, the talker advertises a normal MAAP-allocated (or locally administered) multicast destination address. A station's globally administered factory MAC address is not a legal SRP `destination_address` (802.1Q 35.2.2.8.3 permits only multicast or locally administered addresses), and wired listeners and bridges must continue to see the advertised DA.
+2. **On the air**, the talker transmits stream frames individually addressed to a carrier destination: the BSSID with the locally administered (U/L) bit set. Any individual MSDU destination address receives unicast treatment on the air, because the 802.11 receiver address of every uplink frame is the BSSID in any case. However, split AP architectures (a host processor plus a radio coprocessor) commonly consume an MSDU addressed to the AP's own MAC address inside the radio and never deliver it to the bridge host, so the plain BSSID must not be used. Setting the U/L bit yields a deterministic, locally administered unicast carrier address that needs no discovery and collides with no real device. The bridge restores the talker's advertised destination address on wired egress, keyed by `stream_id`, so the carrier value is otherwise opaque.
+3. If the listener is another station in the same BSS, the talker sends a unicast copy to each listener, addressed as in AVB Lite unicast transport; the AP relays individually addressed frames without the group addressed penalty.
 4. Group addressed stream transmission by a station is permitted only as a last-resort compatibility fallback and should be expected to carry no more than a few hundred packets per second.
 
-**Caution (informative).** As the recipient of a station talker's frames, the access point bounds the station's frame rate by the Block Ack window it grants and the receive buffers it keeps for them. One access point tested with this profile, a host processor with a radio coprocessor, passed the coprocessor its platform's default Wi-Fi configuration: a receive Block Ack window of 6 frames, with 10 static and 32 dynamic receive buffers. It granted 6-frame windows on every TID, and a station talker sending 4000 frames a second lost 3% of them to full transmit queues; with a 32-frame window it lost 0.26%. Access points are best configured with a Block Ack window and receive buffers sized for stream traffic, and tested with a station talker at the frame rates they admit.
+**Caution (informative).** Because the access point receives a station talker's frames, the Block Ack window it grants and the receive buffers it keeps for those frames limit the station's frame rate. One access point tested with this profile, built from a host processor and a radio coprocessor, configured the coprocessor with its platform's default Wi-Fi configuration: a receive Block Ack window of 6 frames, with 10 static and 32 dynamic receive buffers. It granted 6-frame windows on every TID, and a station talker sending 4000 frames a second lost 3% of them to full transmit queues; with a 32-frame window, it lost 0.26%. Access points are best configured with a Block Ack window and receive buffers sized for stream traffic, and tested with a station talker at the frame rates they admit.
 
 ### 3.4 Listener Behavior
 
-A wireless listener shall accept stream frames whose destination is either its own MAC or the advertised destination address, and shall match streams by `stream_id`, mirroring AVB Lite listener behavior.
+A wireless listener shall accept stream frames whose destination address is either its own MAC address or the advertised destination address, and shall match streams by `stream_id`, as an AVB Lite listener does.
 
 ### 3.5 Control Traffic
 
-The re-addressing above applies to stream data frames. ATDECC's ADP and AECP frames cross the wireless hop unchanged, as through any bridge: ADP's, group addressed to `91:E0:F0:01:00:00`, stay group addressed, and AECP's stay individually addressed. Their rate, a few frames a second for each entity, is well within what 802.11 delivers group addressed, and an advertisement lost on the air is repeated within seconds. gPTP over the hop is §2's; the access point takes part in MRP on its wireless port as a bridge does on any port.
+The re-addressing above applies to stream data frames. ATDECC's ADP and AECP frames cross the wireless hop unchanged, as they cross any bridge: ADP frames, group addressed to `91:E0:F0:01:00:00`, stay group addressed, and AECP frames stay individually addressed. Their rate, a few frames a second for each entity, is well within the rate at which 802.11 delivers group addressed frames, and an advertisement lost on the air is repeated within seconds. gPTP over the hop is as specified in §2, and the access point takes part in MRP on its wireless port as a bridge does on any port.
 
-ACMP needs more. Its frames are group addressed too, and a group addressed frame toward a station is neither acknowledged nor retried (§3), while a controller tries an ACMP command only twice, so over a busy hop a connect or disconnect can fail outright. The access point therefore also sends each ACMP frame toward its wireless port as an individually addressed copy to the station that runs the entity it is for:
+ACMP needs more. ACMP frames are also group addressed, and a group addressed frame sent toward a station is neither acknowledged nor retried (§3). A controller tries an ACMP command only twice, so over a busy hop a connect or disconnect can fail outright. The access point therefore also sends each ACMP frame that it forwards toward its wireless port as an individually addressed copy to the station that runs the entity the frame is for:
 
 - for a CONNECT_TX, DISCONNECT_TX, GET_TX_STATE or GET_TX_CONNECTION command, the talker;
 - for a CONNECT_RX, DISCONNECT_RX or GET_RX_STATE command, the listener;
 - for a CONNECT_TX or DISCONNECT_TX response, the listener, and for any other response, the controller.
 
-It learns which station runs an entity from the source address of the entity's ADP advertisements on the wireless port. The group frame goes out as well, for stations that watch ACMP. A station accepts ACMP addressed to its own address as well as to `91:E0:F0:01:00:00`, and answers a command it receives twice, by its controller and `sequence_id`, once. ACMP a station sends goes to the access point individually addressed on the air, acknowledged and retried, as all a station's frames do. With that, a controller on the wired side discovers, reads and connects wireless entities as it does wired ones.
+The access point learns which station runs an entity from the source address of that entity's ADP advertisements on the wireless port. The group addressed frame is sent as well, for stations that monitor ACMP. A station accepts ACMP frames addressed to its own address as well as those addressed to `91:E0:F0:01:00:00`. If it receives the same command twice, as identified by its controller and `sequence_id`, it answers only once. ACMP frames that a station sends go to the access point individually addressed on the air, and are acknowledged and retried, as all of a station's frames are. With these measures, a controller on the wired side discovers, reads and connects wireless entities just as it does wired ones.
 
 ### 3.6 Stream Class
 
-Class B is the hop's own class (§4), so a station listener asks for it: it sets CLASS_B (IEEE 1722.1-2021 Table 8-4) in each CONNECT_TX command it sends, the command Milan calls PROBE_TX.
+Class B is the hop's primary class (§4), so a station listener requests it: the listener sets CLASS_B (IEEE 1722.1-2021 Table 8-4) in each CONNECT_TX command it sends, which is the command Milan calls PROBE_TX.
 
-A talker that keeps ACMP connection state, as IEEE 1722.1 Clause 8 specifies, sends each stream in one class at a time, which its listeners set:
+A talker that keeps ACMP connection state, as IEEE 1722.1 Clause 8 specifies, sends each stream in one class at a time, and its listeners determine that class:
 
-1. With no other listener connected, a CONNECT_TX command sets the stream's class: Class B where CLASS_B is set, Class A where it is clear. The requesting listener's own earlier connection does not count as another.
-2. While another listener is connected, a command asking for the other class leaves the class as it is: the talker answers SUCCESS with the stream's current class in the response's CLASS_B flag, and the listener reserves the stream in that class.
-3. A talker does not refuse a command for the class it asks for.
+1. If no other listener is connected, a CONNECT_TX command sets the stream's class: Class B if CLASS_B is set, and Class A if it is clear. An earlier connection of the requesting listener itself does not count as another listener.
+2. While another listener is connected, a command requesting the other class leaves the stream's class unchanged: the talker answers SUCCESS and indicates the stream's current class in the response's CLASS_B flag, and the listener reserves the stream in that class.
+3. A talker does not refuse a command because of the class it requests.
 
-A Milan talker keeps no listener state and does not use CLASS_B (Milan v1.3 §5.5.2.7, Table 5.25). It sends its streams in Class A, which reach stations only as §4 admits Class A.
+A Milan talker keeps no listener state and does not use CLASS_B (Milan v1.3 §5.5.2.7, Table 5.25). It sends its streams in Class A, so they reach stations only under the conditions in which §4 admits Class A.
 
-Setting CLASS_B departs from Milan, whose senders set it to 0 (Table 5.25). Milan entities do not use the flag, so the departure changes nothing between them. This profile departs from Milan only in ways that leave Milan entities working as Milan specifies, so an entity may conform to both.
+Setting CLASS_B departs from Milan, whose senders set it to 0 (Table 5.25). Milan entities do not use the flag, so the departure changes nothing for them. This profile departs from Milan only in ways that leave Milan entities working as Milan specifies, so an entity may conform to both.
 
 ### 3.7 Encapsulation on the Air
 
-On the wireless hop, each stream data frame is one MSDU, carried as IEEE 802.11 carries any Ethernet frame, with the destination address §3.2 and §3.3 give it. Every station and access point shall accept stream frames carried this way. IEEE 802.11's own aggregation, A-MSDU and A-MPDU, may combine them for transmission. A device shall use any other encapsulation, such as several AVTPDUs in one MSDU, only toward a peer that has indicated support for it, by means outside this profile. Such encapsulations are not part of this profile, and other implementations need not understand them.
+On the wireless hop, each stream data frame is carried as one MSDU, in the same way that IEEE 802.11 carries any Ethernet frame, with the destination address that §3.2 and §3.3 give it. Every station and access point shall accept stream frames carried this way. IEEE 802.11's own aggregation mechanisms, A-MSDU and A-MPDU, may combine them for transmission. A device shall use any other encapsulation, such as several AVTPDUs in one MSDU, only toward a peer that has indicated support for it by means outside this profile. Such encapsulations are not part of this profile, and other implementations need not understand them.
 
 ### 3.8 User Priority on the Air
 
-IEEE 802.11 maps a frame's user priority (UP), its PCP, to an access category (IEEE 802.11-2020 Table 10-1). At the default SR class priorities (IEEE 802.1Q Table 6-5), Class A's frames would go out as AC_BE and Class B's as AC_BK, the categories with the least favorable access to the medium. The access point should transmit stream data frames toward stations at UP 5, AC_VI, whatever their PCP.
+IEEE 802.11 maps a frame's user priority (UP), which is its PCP, to an access category (IEEE 802.11-2020 Table 10-1). At the default SR class priorities (IEEE 802.1Q Table 6-5), Class A frames would be sent as AC_BE and Class B frames as AC_BK, the categories with the least favorable access to the medium. The access point should transmit stream data frames toward stations at UP 5 (AC_VI), whatever their PCP.
 
-The UP stays on the hop. A station shall transmit its stream frames at the UP their PCP gives. On wired egress the access point shall give stream frames the PCP of their SR class, whatever UP they crossed the air at, keyed by `stream_id` as it restores their destination address (§3.3), never a PCP derived from the UP. A stream frame leaving the hop at another PCP would no longer be SR class traffic to the wired bridges, which would queue it without the shaper or remap it at an SRP domain boundary.
+The UP applies only on the wireless hop. A station shall transmit its stream frames at the UP given by their PCP. On wired egress, the access point shall give stream frames the PCP of their SR class, whatever UP they crossed the air at, looked up by `stream_id` as when it restores their destination address (§3.3). It shall never give them a PCP derived from the UP. A stream frame leaving the hop with another PCP would no longer be SR class traffic to the wired bridges, which would either queue it without the shaper or remap it at an SRP domain boundary.
 
-**Note (informative).** Stations sending their own stream frames at AC_VI as well would also contend with the access point's downlink in the same category. Where this was tested, the station's downlink delivery fell by more than its uplink gained.
+**Note (informative).** If stations also sent their own stream frames at AC_VI, they would contend with the access point's downlink in the same category. When this was tested, the station's downlink delivery fell by more than its uplink delivery gained.
 
 ---
 
 ## 4. Admission
 
-The access point admits streams toward its wireless port by SRP, as a bridge does, with two additions for what 802.11 charges for: frames as well as bytes, and each listener station's own copy (§3.2), where a wired port carries one copy for every listener behind it.
+The access point admits streams toward its wireless port by SRP, as a bridge does, with two additions that reflect the costs of 802.11: it counts frames as well as bytes, and it counts each listener station's own copy of a stream (§3.2), whereas a wired port carries one copy for all the listeners behind it.
 
-1. **Frames.** A stream's frames a second are its TSpec's MaxIntervalFrames times its class's intervals a second, 8000 for Class A and 4000 for Class B. The access point serves a listener station only while the frames a second of every stream it sends on the wireless port, each listener station's copy counted, stay within its frame budget: 75% of the individually addressed frames a second it can deliver in its BSS, as it measures or is configured with, the rest left to best-effort traffic, as SRP leaves a quarter of a link's bandwidth. The deliverable rate is counted in the same unit as the streams' frames, stream frames delivered to stations, whatever aggregation of them the access point uses (§3.7).
+1. **Frames.** A stream's frame rate, in frames a second, is the MaxIntervalFrames of its TSpec multiplied by the number of intervals a second of its class: 8000 for Class A and 4000 for Class B. The access point serves a listener station only while the total frame rate of all the streams it sends on the wireless port, counting each listener station's copy, stays within its frame budget. The frame budget is 75% of the individually addressed frames a second that the access point can deliver in its BSS, as measured by the access point or configured on it; the rest is left to best-effort traffic, just as SRP leaves a quarter of a link's bandwidth. The deliverable rate is counted in the same unit as the streams' frames, namely stream frames delivered to stations, whatever aggregation of them the access point uses (§3.7).
 2. **Copies.** SRP's bandwidth admission on the wireless port counts each listener station's copy.
 
-Where a stream's first listener station would not fit, the access point declares Talker Failed with `insufficient_bandwidth` toward the wireless port. A further listener station that would not fit is not served, as one beyond the fan-out limit (§3.2), and counts in `listeners_unserved`. In the listener declaration it passes upstream, the access point counts a listener station it does not serve as AskingFailed, whatever the station declares, and it sends such a station no stream frames. Implementations should log the admission basis and every rejection, so a relayed upstream failure can be told apart from a local decision.
+If a stream's first listener station would not fit, the access point declares Talker Failed with `insufficient_bandwidth` toward the wireless port. A further listener station that would not fit is not served, like a listener beyond the fan-out limit (§3.2), and is counted in `listeners_unserved`. In the listener declaration that it passes upstream, the access point counts a listener station that it does not serve as AskingFailed, whatever the station declares, and it sends that station no stream frames. Implementations should log the basis for admission and every rejection, so that a failure relayed from upstream can be distinguished from a local decision.
 
-**Class A.** The access point admits Class A toward its wireless port, by the same checks, only where it delivers at least 12000 individually addressed frames a second, a frame budget of 9000 that holds one Class A stream with a quarter left to best effort, and while CLASS_A_ALLOWED is set (§5.2); otherwise it declares Talker Failed with `insufficient_bandwidth_for_traffic_class`. CLASS_A_ALLOWED is clear by default: IEEE 802.1BA excludes Class A over 802.11, and the hop's latency varies with contention and retransmission, so Class A crosses it only where a controller has allowed it.
+**Class A.** The access point admits Class A toward its wireless port, subject to the same checks, only if it delivers at least 12000 individually addressed frames a second, and only while CLASS_A_ALLOWED is set (§5.2); otherwise, it declares Talker Failed with `insufficient_bandwidth_for_traffic_class`. A rate of 12000 frames a second gives a frame budget of 9000, which holds one Class A stream with a quarter of the rate left to best-effort traffic. CLASS_A_ALLOWED is clear by default, because IEEE 802.1BA excludes Class A over 802.11 and the hop's latency varies with contention and retransmission. Class A therefore crosses the hop only if a controller has allowed it.
 
-As any bridge does, the access point adds its wireless port's portTcMaxLatency to a Talker Advertise's Accumulated Latency (IEEE 802.1Q 35.2.2.8.6). On that port it includes the hop's queuing, contention for the medium and retransmissions, as the access point measures or is configured with, for each class it admits. A Class A stream across the hop plays in time only where its talker's max transit time covers the latency the stream accumulates, the hop's included, so controllers raise it to that, as Milan talkers let them (informative).
+As any bridge does, the access point adds the portTcMaxLatency of its wireless port to the Accumulated Latency of a Talker Advertise (IEEE 802.1Q 35.2.2.8.6). On that port, portTcMaxLatency includes the hop's queuing, contention for the medium and retransmissions, as measured by the access point or configured on it, for each class that it admits. A Class A stream across the hop plays out on time only if its talker's max transit time covers the latency that the stream accumulates, including the hop's latency, so controllers raise the max transit time to that value, as Milan talkers allow them to (informative).
 
-Over 802.11 every frame costs airtime to contend for the medium and to be acknowledged, whatever its size, so a stream's frame rate counts more than its bytes. A Class B stream's own formats send one frame each Class B interval, 4000 a second: AAF at 12 samples a frame for 48 kHz, 24 for 96 kHz, and 48 for 192 kHz, where they fit one Ethernet frame (at 192 kHz, up to 7 channels of 32-bit samples). Stations and talkers that serve them shall offer these formats, at 2 channels as well as their full count, beside any others, and talkers sending toward a wireless hop should use them. A stereo stream takes a quarter of an 8-channel stream's bytes at the same frame rate, which leaves room on a busy hop. Milan's formats send a frame each Class A interval, 8000 a second, as 6 samples a frame at 48 kHz; carried in Class B, as two frames each interval, they take twice the frames of the hop.
+Over 802.11, every frame costs airtime, whatever its size, to contend for the medium and to be acknowledged, so a stream's frame rate matters more than its byte count. Formats sized for Class B send one frame per Class B interval, 4000 frames a second: AAF with 12 samples per frame at 48 kHz, 24 at 96 kHz, and 48 at 192 kHz, provided that each frame fits in one Ethernet frame (at 192 kHz, up to 7 channels of 32-bit samples). Stations and talkers that serve a wireless hop shall offer these formats, with 2 channels as well as with their full channel count, in addition to any other formats, and talkers sending toward a wireless hop should use them. A stereo stream uses a quarter of the bytes of an 8-channel stream at the same frame rate, which leaves room on a busy hop. Milan's formats send one frame per Class A interval, 8000 frames a second, with 6 samples per frame at 48 kHz. Carried in Class B, as two frames per interval, they use twice as many frames on the hop as formats sized for Class B.
 
-Note that the deliverable unicast rate bounds the practical stream count: an access point that delivers roughly 8000 individually addressed frames a second has a frame budget of 6000, one Class B stream of 4000 frames a second or its fan-out equivalent, too few for any Class A stream, and the fan-out limit of §3.2 should be set accordingly.
+Note that the deliverable unicast rate limits the practical number of streams. An access point that delivers roughly 8000 individually addressed frames a second has a frame budget of 6000. That budget holds one Class B stream of 4000 frames a second, or its fan-out equivalent, but is too small for any Class A stream, and the fan-out limit of §3.2 should be set accordingly.
 
-**Caution (informative).** A Milan format carried in Class B has a MaxIntervalFrames of 2, which a Milan network otherwise never carries: Milan sends its formats in Class A, one frame each interval. IEEE 802.1Q clause 34 and Milan Table 4.4 count each frame's overhead (header and tag, FCS, preamble and inter-frame gap) once per frame, MaxIntervalFrames times each interval. One wired bridge tested with this profile counted it once per interval instead, reserved too little, and passed 7380 of such a stream's 8000 frames a second while passing every frame of a 12-sample stream. Admission and shaping, the access point's included, are best tested at a MaxIntervalFrames above 1 as well as at 1, and talkers that use Class B's own formats avoid the case.
+**Caution (informative).** A Milan format carried in Class B has a MaxIntervalFrames of 2, a value that a Milan network otherwise never carries, because Milan sends its formats in Class A at one frame per interval. IEEE 802.1Q clause 34 and Milan Table 4.4 count each frame's overhead (header and tag, FCS, preamble and inter-frame gap) once per frame, that is, MaxIntervalFrames times per interval. One wired bridge tested with this profile counted the overhead once per interval instead, reserved too little bandwidth, and passed 7380 of such a stream's 8000 frames a second, while passing every frame of a 12-sample stream. Admission and shaping, including the access point's, are best tested at a MaxIntervalFrames above 1 as well as at 1. Talkers that use formats sized for Class B avoid this case.
 
 ---
 
 ## 5. Discovery and Status
 
-A controller learns that an interface is wireless, which access point a station uses, and how the hop's link and time hold, through the AVB Wireless status query: an IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` / `VENDOR_UNIQUE_RESPONSE` exchange under the MA-S of the AVB Lite profile, with sub-protocol identifier `0x005`, encoded as `8C 1F 64 36 C0 05`. Stations answer it, and so do access points that run an ATDECC entity, for their wireless port. What IEEE 1722.1 GET_AVB_INFO already reports, the grandmaster, the link's propagation delay and asCapable, it does not repeat.
+A controller learns that an interface is wireless, which access point a station is associated with, and the state of the hop's link and time synchronization through the AVB Wireless status query. The query is an IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` / `VENDOR_UNIQUE_RESPONSE` exchange under the MA-S of the AVB Lite profile, with sub-protocol identifier `0x005`, encoded as `8C 1F 64 36 C0 05`. Stations answer it, and so do access points that run an ATDECC entity, for their wireless port. The query does not repeat what IEEE 1722.1 GET_AVB_INFO already reports: the grandmaster, the link's propagation delay and asCapable.
 
-This is a first pass: enough to place stations and watch the hop, not to manage the Wi-Fi network.
+This is a first version of the query: it is enough to place each station under its access point and to monitor the hop, but not to manage the Wi-Fi network.
 
 ### 5.1 GET_WIRELESS_STATUS
 
-The command and the response start with the same fields after `protocol_id`:
+The command and the response both begin with the following fields after `protocol_id`:
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
 | 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 1 in an unsolicited response; `command_type` is `0x0000`, GET_WIRELESS_STATUS (`0x0001` is SET_WIRELESS_CONFIG, §5.2) |
-| 2 | 2 | `avb_interface_index` | The AVB_INTERFACE descriptor the status is for |
+| 2 | 2 | `avb_interface_index` | The AVB_INTERFACE descriptor to which the status applies |
 
-The command carries nothing more. The response continues:
+The command carries no further fields. The response continues with the following fields:
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 4 | 1 | `flags` | Bit 0 ACCESS_POINT: the interface is an access point's wireless port, else a station's. Bit 1 LOCKED: a station's time is locked (§2.6). Bit 2 HOLDOVER: a station is holding over (§2.6). Bit 3 SERVO_ERROR_VALID. Bit 4 RTT_VALID. Bit 5 CLASS_A_ALLOWED (§5.2). Other bits zero. |
-| 5 | 1 | `time_mode` | 0 none, 1 Mode A over FTM, 2 Mode A over TM (§2.3), 3 Mode B, beacon carrier (§2.4) |
-| 6 | 1 | `band` | 0 not known, 1 2.4 GHz, 2 5 GHz, 3 6 GHz |
+| 4 | 1 | `flags` | Bit 0 ACCESS_POINT: set if the interface is an access point's wireless port, clear if it is a station's. Bit 1 LOCKED: a station's time is locked (§2.6). Bit 2 HOLDOVER: a station is holding over (§2.6). Bit 3 SERVO_ERROR_VALID. Bit 4 RTT_VALID. Bit 5 CLASS_A_ALLOWED (§5.2). Other bits are zero. |
+| 5 | 1 | `time_mode` | 0 for none, 1 for Mode A over FTM, 2 for Mode A over TM (§2.3), 3 for Mode B, beacon carrier (§2.4) |
+| 6 | 1 | `band` | 0 for not known, 1 for 2.4 GHz, 2 for 5 GHz, 3 for 6 GHz |
 | 7 | 1 | `channel` | The primary channel number, 0 when not known |
 | 8 | 2 | `channel_width` | In MHz, 0 when not known |
-| 10 | 1 | `phy_generation` | The Wi-Fi generation of the negotiated PHY: 3 802.11a, b or g, 4 802.11n, 5 802.11ac, 6 802.11ax, 7 802.11be; 0 when not known |
-| 11 | 1 | `rssi` | A station's RSSI from its access point in dBm, signed; `0x7F` on an access point, whose per-station RSSI is in the station list, or when not known |
-| 12 | 2 | `phy_rate` | A station's current transmit PHY rate in Mb/s, 0 when not known |
-| 14 | 1 | `ftm_success` | A station's percent of FTM measurements valid over the last 10 s; `0xFF` without FTM, and on an access point |
-| 15 | 1 | `as_capable_reason` | Why asCapable is FALSE on a Mode A station, 0 when it is TRUE, in Mode B, whose port is not an IEEE 802.1AS port, and on an access point, where asCapable is per station: 1 FTM frames per burst granted other than three or two (§12.4), 2 neither FTM nor TM with the other end, 3 no gPTP-capable Signaling from it |
-| 16 | 1 | `ftm_burst_frames` | A station's frames per burst granted; 0 without FTM; `0xFF` when not known, as where the platform reports no grant, and on an access point |
-| 17 | 1 | `listeners_unserved` | An access point's listeners Ready on its wireless port that it does not serve, beyond its fan-out limit (§3.2); 0 on a station, `0xFF` when not known |
-| 18 | 1 | `ftm_burst_duration` | A station's granted Burst Duration as IEEE 802.11 encodes it (2 for 250 µs up to 11 for 128 ms, 15 for no preference); 0 without FTM; `0xFF` when not known, and on an access point |
-| 19 | 1 | `ftm_min_delta` | A station's granted Min Delta FTM in units of 100 µs, as IEEE 802.11 encodes it; 0 without FTM; `0xFF` when not known, and on an access point |
-| 20 | 4 | `ftm_rtt` | The last valid FTM round trip in nanoseconds, signed (RTT_VALID) |
-| 24 | 4 | `servo_error` | A station's servo error estimate in nanoseconds, signed (SERVO_ERROR_VALID); not an absolute measurement against the grandmaster |
+| 10 | 1 | `phy_generation` | The Wi-Fi generation of the negotiated PHY: 3 for 802.11a, b or g, 4 for 802.11n, 5 for 802.11ac, 6 for 802.11ax, 7 for 802.11be; 0 when not known |
+| 11 | 1 | `rssi` | On a station, its RSSI from its access point in dBm, signed; `0x7F` on an access point, whose per-station RSSI values are in the station list, or when not known |
+| 12 | 2 | `phy_rate` | On a station, its current transmit PHY rate in Mb/s, 0 when not known |
+| 14 | 1 | `ftm_success` | On a station, the percentage of FTM measurements that were valid over the last 10 s; `0xFF` without FTM, and on an access point |
+| 15 | 1 | `as_capable_reason` | The reason asCapable is FALSE on a Mode A station: 1 for a granted number of FTM frames per burst other than three or two (IEEE 802.1AS-2020 §12.4), 2 for neither FTM nor TM with the other end, 3 for no gPTP-capable Signaling from the other end. It is 0 when asCapable is TRUE, in Mode B (whose port is not an IEEE 802.1AS port), and on an access point (where asCapable is per station) |
+| 16 | 1 | `ftm_burst_frames` | On a station, the number of frames per burst granted; 0 without FTM; `0xFF` when not known, for example when the platform does not report the grant, and on an access point |
+| 17 | 1 | `listeners_unserved` | On an access point, the number of listeners declaring Ready on its wireless port that it does not serve, beyond its fan-out limit (§3.2); 0 on a station, `0xFF` when not known |
+| 18 | 1 | `ftm_burst_duration` | On a station, the granted Burst Duration, encoded as in IEEE 802.11 (2 for 250 µs up to 11 for 128 ms, 15 for no preference); 0 without FTM; `0xFF` when not known, and on an access point |
+| 19 | 1 | `ftm_min_delta` | On a station, the granted Min Delta FTM in units of 100 µs, encoded as in IEEE 802.11; 0 without FTM; `0xFF` when not known, and on an access point |
+| 20 | 4 | `ftm_rtt` | The last valid FTM round trip in nanoseconds, signed; valid when RTT_VALID is set |
+| 24 | 4 | `servo_error` | On a station, the servo's error estimate in nanoseconds, signed; valid when SERVO_ERROR_VALID is set. It is not an absolute measurement against the grandmaster |
 | 28 | 4 | `association_age` | Seconds since a station associated, or since an access point started its BSS |
-| 32 | 2 | `time_age` | Milliseconds since a station last applied a time element, beacon or FTM; `0xFFFF` for none or beyond the range |
-| 34 | 2 | `ap_resets` | Access point resets a station has seen (§2.6) since it started |
-| 36 | 6 | `bssid` | A station's access point BSSID, or an access point's own |
-| 42 | 10 | `ap_port_identity` | The gPTP port identity of the access point's wireless port, as a station follows it, or as the access point's own |
-| 52 | 4 | `downlink_readdressed` | An access point's stream frames re-addressed to a station (§3.2), counted since it started; 0 on a station |
-| 56 | 4 | `downlink_unmapped` | An access point's group addressed stream frames with no listener mapping (§3.2) |
-| 60 | 4 | `downlink_dropped` | An access point's stream frames dropped for back-pressure on the wireless port |
-| 64 | 4 | `uplink_restored` | An access point's station stream frames given back their advertised destination (§3.3) |
-| 68 | 4 | `frame_budget` | An access point's frame budget for its wireless port (§4), 75% of the frames a second it can deliver; 0 on a station |
-| 72 | 4 | `frames_committed` | The frames a second of the streams an access point sends on its wireless port, each listener station's copy counted (§4); 0 on a station |
-| 76 | 2 | `station_count` | The station entries that follow, on an access point; 0 on a station |
-| 78 | 8 × n | `stations` | Per associated station: its MAC (6 bytes), its RSSI in dBm, signed (1 byte, `0x7F` when not known), and flags (1 byte: bit 0 FTM_INITIATOR, bit 1 FTM_KNOWN, whether the access point knows the station's FTM capability); as many as fit the response, the rest left out |
+| 32 | 2 | `time_age` | Milliseconds since a station last applied a time element, from a beacon or FTM; `0xFFFF` if it has applied none or the time is beyond the range |
+| 34 | 2 | `ap_resets` | The number of access point resets that a station has seen (§2.6) since it started |
+| 36 | 6 | `bssid` | On a station, the BSSID of its access point; on an access point, its own BSSID |
+| 42 | 10 | `ap_port_identity` | The gPTP port identity of the access point's wireless port: on a station, that of the port it follows; on an access point, its own |
+| 52 | 4 | `downlink_readdressed` | On an access point, the number of stream frames re-addressed to a station (§3.2) since it started; 0 on a station |
+| 56 | 4 | `downlink_unmapped` | On an access point, the number of group addressed stream frames with no listener mapping (§3.2) |
+| 60 | 4 | `downlink_dropped` | On an access point, the number of stream frames dropped because of back-pressure on the wireless port |
+| 64 | 4 | `uplink_restored` | On an access point, the number of stream frames from stations whose advertised destination address it restored (§3.3) |
+| 68 | 4 | `frame_budget` | On an access point, its frame budget for its wireless port (§4), which is 75% of the frames a second it can deliver; 0 on a station |
+| 72 | 4 | `frames_committed` | On an access point, the total frames a second of the streams it sends on its wireless port, counting each listener station's copy (§4); 0 on a station |
+| 76 | 2 | `station_count` | On an access point, the number of station entries that follow; 0 on a station |
+| 78 | 8 × n | `stations` | One entry per associated station: its MAC address (6 bytes), its RSSI in dBm, signed (1 byte, `0x7F` when not known), and flags (1 byte: bit 0 FTM_INITIATOR; bit 1 FTM_KNOWN, set if the access point knows the station's FTM capability). As many entries as fit in the response are included, and the rest are left out |
 
-On an access point, the fields that only a station has, its RTT, servo error and FTM values, are left unknown: RTT_VALID and SERVO_ERROR_VALID clear, and the FTM fields as above. An access point may answer the station list from a cache refreshed outside the command's path, as where reading it means a call to a separate radio chip. With `bssid` and `ap_port_identity` a controller places a station under its access point; GET_AS_PATH names the bridge's clock but not its BSSID. Counters wrap. The response's `status` is SUCCESS, NO_SUCH_DESCRIPTOR for an `avb_interface_index` the entity does not have, NOT_SUPPORTED for an interface that is not wireless, or NOT_IMPLEMENTED from an entity without AVB Wireless support.
+On an access point, the fields that only a station has (its RTT, servo error and FTM values) are reported as unknown: RTT_VALID and SERVO_ERROR_VALID are clear, and the FTM fields are set as described above. An access point may answer with a station list from a cache refreshed outside the command's processing path, for example when reading the list requires a call to a separate radio chip. With `bssid` and `ap_port_identity`, a controller places a station under its access point; GET_AS_PATH names the bridge's clock but not its BSSID. Counters wrap. The response's `status` is SUCCESS; NO_SUCH_DESCRIPTOR for an `avb_interface_index` that the entity does not have; NOT_SUPPORTED for an interface that is not wireless; or NOT_IMPLEMENTED from an entity without AVB Wireless support.
 
-An entity shall send the response unsolicited, with `u` set, to each controller registered for unsolicited notifications whenever `flags`, `time_mode`, `band`, `channel`, `channel_width`, `phy_generation`, `as_capable_reason`, the granted burst, `listeners_unserved`, `frame_budget`, `frames_committed`, `bssid`, `ap_port_identity` or `station_count` changes. The measurements and counters change too often for that; controllers poll them, once every 5 s at most.
+Whenever `flags`, `time_mode`, `band`, `channel`, `channel_width`, `phy_generation`, `as_capable_reason`, the granted burst parameters, `listeners_unserved`, `frame_budget`, `frames_committed`, `bssid`, `ap_port_identity` or `station_count` changes, an entity shall send the response unsolicited, with `u` set, to each controller registered for unsolicited notifications. The measurements and counters change too often to be reported this way; controllers poll them instead, at most once every 5 s.
 
 ### 5.2 SET_WIRELESS_CONFIG
 
-The command and the response carry, after `avb_interface_index`:
+After `avb_interface_index`, the command and the response both carry the following fields:
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 4 | 1 | `config_flags` | Bit 0 CLASS_A_ALLOWED: an access point admits Class A toward its wireless port (§4). It is clear by default; a controller may set it on an access point that delivers at least 12000 frames a second (§4), and clear it to keep Class A off the hop again. Other bits zero. |
+| 4 | 1 | `config_flags` | Bit 0 CLASS_A_ALLOWED: when set, an access point admits Class A toward its wireless port (§4). It is clear by default. A controller may set it on an access point that delivers at least 12000 frames a second (§4), and may clear it to keep Class A off the hop again. Other bits are zero. |
 | 5 | 3 | reserved | 0 |
 
-The response carries the configuration the interface has after the command. Its `status` is SUCCESS; NO_SUCH_DESCRIPTOR; BAD_ARGUMENTS for a reserved bit, or CLASS_A_ALLOWED on a station or on an access point that delivers fewer than 12000 frames a second; ENTITY_ACQUIRED or ENTITY_LOCKED when another controller holds the entity; NOT_SUPPORTED for an interface that is not wireless; or NOT_IMPLEMENTED. CLASS_A_ALLOWED does not persist across restarts, so Class A is off again after one. A change applies to streams already declared as well as new ones: the access point runs admission again for them, so a Talker Failed it declared for Class A clears without waiting for the talker to declare again. A change is reported with an unsolicited GET_WIRELESS_STATUS response.
+The response carries the interface's configuration after the command has been applied. Its `status` is SUCCESS; NO_SUCH_DESCRIPTOR; BAD_ARGUMENTS for a set reserved bit, or for CLASS_A_ALLOWED set on a station or on an access point that delivers fewer than 12000 frames a second; ENTITY_ACQUIRED or ENTITY_LOCKED when another controller has acquired or locked the entity; NOT_SUPPORTED for an interface that is not wireless; or NOT_IMPLEMENTED. CLASS_A_ALLOWED does not persist across restarts, so Class A is off again after a restart. A change applies to streams already declared as well as to new ones: the access point runs admission again for the declared streams, so a Talker Failed that it declared for Class A clears without waiting for the talker to declare again. A change is reported with an unsolicited GET_WIRELESS_STATUS response.
 
 ---
 
@@ -290,34 +290,34 @@ The response carries the configuration the interface has after the command. Its 
 
 | Requirement | Reference |
 |-------------|-----------|
-| Station recovers time in Mode A or Mode B, never through FTM `t1` mapped by the beacon's TSF | §2.1 |
+| Station recovers time in Mode A or Mode B, never by converting FTM `t1` through the beacon's TSF mapping | §2.1 |
 | AP sends individually addressed Announce and gPTP-capable Signaling to each station | §2.2 |
-| Mode A: §12.7 element in FTM or TM frames, their counter mapped to gPTP time in hardware, FTM's `t1`/`t4` compared modulo 2^48 | §2.3 |
-| Mode A over FTM: station requests log -5 burst parameters (recommended), §12.6 ones, or interim ones with asCapable FALSE and the grant reported | §2.3 |
+| Mode A: IEEE 802.1AS-2020 §12.7 element in FTM or TM frames, the frames' timestamp counter mapped to gPTP time in hardware, FTM `t1` and `t4` compared modulo 2^48 | §2.3 |
+| Mode A over FTM: station requests the log -5 burst parameters (recommended), those of IEEE 802.1AS-2020 §12.6, or interim ones with asCapable FALSE and the grant reported | §2.3 |
 | Mode A over FTM: station re-phases its schedule at random after a refused, failed or late session, once any wait has passed (recommended) | §2.3 |
-| Mode B: AP publishes the beacon time element, both values sampled together, refreshed without blocking wired gPTP, TLV's GM fields kept | §2.4.1 |
-| Mode B: FTM for link delay only, invalid measurements never samples | §2.4.2 |
+| Mode B: AP publishes the beacon time element with both values sampled together, refreshes it without blocking wired gPTP, and keeps the TLV's grandmaster fields current | §2.4.1 |
+| Mode B: FTM used for link delay only; invalid measurements never used as samples | §2.4.2 |
 | Mode B: station reports asCapable FALSE for its Wi-Fi port | §2.4 |
 | Mode B: station deduplicates elements and tracks the upper envelope of the offset | §2.4.3 |
-| AP runs an FTM responder, sets its capability, keeps a fixed channel width | §2.5 |
-| Station stays in active mode, treats a new BSSID or a TSF going backward as a new time source, presents no media until locked | §2.6 |
+| AP runs an FTM responder, sets the FTM Responder Extended Capability, and keeps a fixed channel width | §2.5 |
+| Station stays in active mode, treats a new BSSID or a TSF going backward as a new time source, and presents no media until locked | §2.6 |
 | Stream frames individually addressed on the WLAN | §3.1 |
-| Bridge translates downlink streams to listener MACs from SRP state | §3.2 |
-| Bridge never escalates to group addressing on the wireless port | §3.2 |
-| Wireless talker advertises MAAP DA, transmits to the U/L-flipped BSSID carrier | §3.3 |
-| Listener accepts own-MAC or advertised DA, matches by stream_id | §3.4 |
+| Bridge translates downlink streams to listener MAC addresses using SRP state | §3.2 |
+| Bridge never switches to group addressing on the wireless port | §3.2 |
+| Wireless talker advertises a MAAP DA and transmits to the BSSID carrier with the U/L bit set | §3.3 |
+| Listener accepts its own MAC address or the advertised DA as destination, and matches streams by stream_id | §3.4 |
 | AP forwards ADP and AECP unchanged in both directions | §3.5 |
-| AP also sends each ACMP frame individually addressed to the station running the entity it is for | §3.5 |
-| Station accepts ACMP to its own address, answers a repeated command once | §3.5 |
+| AP also sends each ACMP frame, individually addressed, to the station running the entity that the frame is for | §3.5 |
+| Station accepts ACMP addressed to its own address, and answers a repeated command only once | §3.5 |
 | Station listener sets CLASS_B in its CONNECT_TX (PROBE_TX) commands | §3.6 |
-| Talker keeping ACMP state takes a stream's class from its listeners, answers a request for the other class with the current one, never refuses for class | §3.6 |
-| Stream frames one per MSDU on the air, combined only by A-MSDU or A-MPDU; other encapsulations only toward a peer that has indicated support | §3.7 |
+| Talker keeping ACMP state takes a stream's class from its listeners, answers a request for the other class with the current class, and never refuses a command because of its class | §3.6 |
+| One stream frame per MSDU on the air, combined only by A-MSDU or A-MPDU; other encapsulations used only toward a peer that has indicated support | §3.7 |
 | AP transmits stream frames toward stations at UP 5 (recommended) | §3.8 |
-| Station transmits its stream frames at the UP their PCP gives | §3.8 |
-| AP gives stream frames their SR class's PCP on wired egress, never one derived from the air UP | §3.8 |
-| AP admits from the TSpec against its frame budget and SRP's bandwidth, each listener station's copy counted, the deliverable rate counted in stream frames | §4 |
-| AP passes a listener station it does not serve upstream as AskingFailed, and sends it no stream frames | §4 |
-| AP admits Class A only where it delivers at least 12000 frames a second, while CLASS_A_ALLOWED is set, clear by default | §4 |
+| Station transmits its stream frames at the UP given by their PCP | §3.8 |
+| AP gives stream frames the PCP of their SR class on wired egress, never one derived from the UP used on the air | §3.8 |
+| AP admits streams by checking their TSpecs against its frame budget and SRP's bandwidth, counting each listener station's copy and counting the deliverable rate in stream frames | §4 |
+| AP counts a listener station that it does not serve as AskingFailed in the declaration it passes upstream, and sends that station no stream frames | §4 |
+| AP admits Class A only if it delivers at least 12000 frames a second and only while CLASS_A_ALLOWED is set; the flag is clear by default | §4 |
 | AP's portTcMaxLatency on its wireless port includes the hop's queuing, contention and retransmissions | §4 |
-| Stations and talkers serving a wireless hop offer AAF at a frame each Class B interval, at 2 channels and their full count | §4 |
-| Stations, and APs running an ATDECC entity, answer GET_WIRELESS_STATUS, unsolicited on change | §5.1 |
+| Stations and talkers serving a wireless hop offer AAF at one frame per Class B interval, with 2 channels and with their full channel count | §4 |
+| Stations, and APs running an ATDECC entity, answer GET_WIRELESS_STATUS and send the response unsolicited on change | §5.1 |
