@@ -254,7 +254,7 @@ Bridging must be explicit. Endpoints must not assume that AVB and AVB Lite domai
 
 ---
 
-## 5. Timing — AVB Lite PTP Profile
+## 5. Timing: AVB Lite PTP Profile
 
 AVB Lite defines a media-oriented IEEE 1588 PTP profile that uses Layer-2 Ethernet transport and adopts the media-alignment goals of SMPTE ST 2059-2 where they apply. The profile does not claim strict conformance to SMPTE ST 2059-2.
 
@@ -311,7 +311,7 @@ On a baseline network, PTP shares queues with media and best-effort traffic. A f
 
 ---
 
-## 6. Admission Control — CVU SRP
+## 6. Admission Control: CVU SRP
 
 Because there is no bridge to register MSRP declarations, AVB Lite endpoints exchange the same declarations directly, in messages that non-AVB switches forward. This mechanism is called CVU SRP (Common Vendor Unique Stream Reservation Protocol).
 
@@ -577,10 +577,10 @@ General stream requirements:
 
 A device is AVB Lite conformant if it:
 
-1. Implements the AVB Lite PTP profile over Layer-2 Ethernet with hardware timestamping, follows PTP whether it is tagged or untagged, and applies the link-speed correction when the grandmaster announces its link speed ([§5](#5-timing--avb-lite-ptp-profile)).
+1. Implements the AVB Lite PTP profile over Layer-2 Ethernet with hardware timestamping, follows PTP whether it is tagged or untagged, and applies the link-speed correction when the grandmaster announces its link speed ([§5](#5-timing-avb-lite-ptp-profile)).
 2. Marks media streams and CVU SRP with the VLAN and 802.1p values in [§7](#7-forwarding--qos), and also marks PTP if the platform can tag it.
-3. Paces each stream it sends as specified in [§6](#6-admission-control--cvu-srp).
-4. Supports the `cvu_srp_talker` and `cvu_srp_listener` messages with the format and timing of [§6](#6-admission-control--cvu-srp), admits streams against its own link (egress as a talker, ingress as a listener), and, as a talker, refuses a listener it cannot serve with a unicast Talker Failed declaration.
+3. Paces each stream it sends as specified in [§6](#6-admission-control-cvu-srp).
+4. Supports the `cvu_srp_talker` and `cvu_srp_listener` messages with the format and timing of [§6](#6-admission-control-cvu-srp), admits streams against its own link (egress as a talker, ingress as a listener), and, as a talker, refuses a listener it cannot serve with a unicast Talker Failed declaration.
 5. Answers GET_LITE_STATUS and SET_LITE_CONFIG ([§2.4](#24-mode-reporting)), and escalates a stream to multicast only if escalation is allowed.
 6. Keeps EEE and PAUSE off its own link.
 7. Sends the Grandmaster Link TLV in its Announce messages, if it can be grandmaster.
