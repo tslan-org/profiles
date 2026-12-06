@@ -323,6 +323,8 @@ ADP has no field in which an entity could say that it takes calls, so a caller a
 - A caller may probe an entity once when ADP shows that the entity has appeared or has changed. Otherwise it probes only while it shows its list of people to call.
 - While a caller shows that list, it may probe again from time to time, so that names and flags are current, and it removes an entity that ADP shows as departed or that has stopped answering.
 
+Other entities set VENDOR_UNIQUE_SUPPORTED as well, so the capability narrows the entities to probe but does not pick out call entities. A probe to an entity that takes no calls costs one exchange (informative).
+
 ---
 
 ## 5. Conformance
