@@ -12,7 +12,7 @@ On-body robots carry two workloads over the same physical harness: high-rate clo
 
 This profile specifies:
 
-- **Time synchronization:** a dedicated Working Clock domain, separate from Universal Time, with fixed port roles, fast-lock requirements, and holdover bounds (§2).
+- **Time synchronization:** the Working Clock domain of the AVB Base Profile, separate from Universal Time, with fast lock on internal links and a safe response to clock loss (§2).
 - **Traffic classes, VLANs, and shaping:** an eight-priority mapping, for ports with eight or four queues, that places SR Class C and a shaped safety priority above IEEE 802.1BA SR Classes A and B, plus worst-case latency budgets for robotics traffic and AVB media (§3).
 - **Layer-2 transport framing:** packed payloads for cyclic commands, joint state, and safety heartbeats, carried as `ACF_GPC` messages in IEEE 1722 TSCF or NTSCF frames (§4).
 - **End-to-end black-channel integrity:** a Castagnoli CRC-32C protecting `data_id`, `gpc_msg_id`, `avtp_timestamp`, and the payload, together with sequence and epoch restart rules, deadline verification, and a deterministic actuator safety state machine (§5).
@@ -70,36 +70,29 @@ Points open in this draft:
 
 ## 2. Time Synchronization
 
+The AVB Base Profile specifies the two gPTP domains that this profile uses, and the rules for ports that carry them (AVB Base Profile, §2). Every device of this profile meets §2 of the AVB Base Profile. A device that takes part in stream reservation also meets its §3 and §4; a device whose streams are all statically provisioned (§6.1) does not run MRP. This section states how a robot uses the two domains and what its devices do when the Working Clock fails.
+
 ### 2.1 Working Clock and Universal Time Domains
 
-Following IEC/IEEE 60802-2026, this profile uses IEEE 802.1AS multi-domain synchronization to decouple internal motion control from external wall-clock time:
-
-- **Domain 1 (Working Clock, required for closed-loop actuation):** runs on an arbitrary monotonic timescale (`ARB`) sourced from an internal grandmaster (typically the torso compute module or the torso TSN bridge). The Working Clock shall never step while any actuator is armed or active. During that time, the Working Clock grandmaster's rate shall change by no more than 1 ppm over any 1 s interval, and shall stay within ±100 ppm of nominal. A grandmaster free-running on its oscillator typically meets the first limit; a Working Clock that follows an NTP-disciplined system clock, as a hardware clock steered from the system clock does, does not (informative). These limits keep the time error that the grandmaster's rate changes cause at an endpoint below about 100 ns, provided that the endpoint's servo has a natural frequency of 1 Hz or more; at 0.5 Hz, a ramp at the limit alone causes about 100 ns (informative). It is the time base for motion-cycle grids, actuation execution timestamps, observation timestamps, and 802.1Qbv Gate Control Lists.
-- **Domain 0 (Universal Time / AVB Media Clock):** runs on the PTP/TAI timescale with BTCA enabled (IEEE 802.1AS-2020 §5.4.1 f) 6)). Per IEEE 802.1AS-2020 §7.2.3, every time-aware system supports Domain 0.
+- **Domain 1 (Working Clock, required for closed-loop actuation):** every bridge, controller, actuator and zonal endpoint implements the Working Clock domain of the AVB Base Profile (§2.4), and so does a safety supervisor that is the Working Clock grandmaster. Its grandmaster is internal to the robot, typically the torso compute module or the torso TSN bridge. The Working Clock is the time base for motion-cycle grids, actuation execution timestamps, observation timestamps, and 802.1Qbv Gate Control Lists.
+- **Working Clock in use:** the Working Clock is in use, in the sense of the AVB Base Profile's grandmaster rules (§2.4), while any actuator is armed or active. During that time the Working Clock never steps, and its grandmaster keeps to the rate limits of those rules.
+- **Domain 0 (Universal Time / AVB Media Clock):** runs as the AVB Base Profile specifies (§2.3), on the PTP/TAI timescale with BTCA enabled (IEEE 802.1AS-2020 §5.4.1 f) 6)). Per IEEE 802.1AS-2020 §7.2.3, every time-aware system supports Domain 0.
   - Whenever any AVB or Milan media endpoint (Basic Audio, Basic Video, Voice Assistant, or Milan) is present on the robot, **Domain 0 shall be active** with BTCA enabled so those endpoints synchronize normally.
-  - External steps, slews, or grandmaster changes on Domain 0 must not perturb Domain 1.
+  - External steps, slews, or grandmaster changes on Domain 0 must not perturb Domain 1 (AVB Base Profile, §2.1).
   - Domain 0 may be left unused, with Domain 1 running alone, only on a standalone robot that has no AVB media endpoints and no external fleet synchronization.
-
-Endpoints whose PTP hardware clock runs free expose Working Clock time as a linear mapping (from local clock to Working Clock nanoseconds, with a rate ratio and a discontinuity generation), which avoids stepping or slewing the hardware clock (informative).
 
 ### 2.2 External Port Configuration and Fast Lock
 
-In IEEE 802.1AS-2020 §10.3.1, `externalPortConfigurationEnabled` is a per-PTP-Instance (per-domain) setting, not a per-link setting.
-
-- Every PTP Instance participating in **Domain 1 (Working Clock)** shall set `externalPortConfigurationEnabled` to `TRUE` and statically configure the `desiredState` of each internal port as either `TimeTransmitterPort` (for a port facing downstream, toward limbs and perception pods) or `TimeReceiverPort` (for a port facing upstream, toward the internal grandmaster).
-- In accordance with IEEE 802.1AS-2020 §10.3.14 (`PortAnnounceInformationExt`), Announce messages are still transmitted on Domain 1, at a slow interval (by default `initialLogAnnounceInterval = 0`, 1 s), to convey the grandmaster clock properties. Because port roles are fixed, a slow Announce interval does not delay synchronization lock. (An automotive-style variant that suppresses Announce messages entirely on internal links departs from base IEEE 802.1AS, and must be configured identically on every node in Domain 1.)
-- External service, tether, or docking ports shall not join Domain 1 as `TimeReceiverPort`; dynamic BTCA is permitted only on Domain 0.
-- **Fast cold-boot lock (< 50 ms from link-up):**
-  - IEEE 802.1AS-2020 sets the default `initialLogSyncInterval` to `-3` (125 ms) and the default `initialLogPdelayReqInterval` to `0` (1 s), and allows a port to ignore intervals it does not support. Therefore, all bridges and endpoints conforming to this profile shall support an `initialLogPdelayReqInterval` of **`-5` (31.25 ms)** and `initialLogSyncInterval` values of **`-7` (7.8125 ms)** and **`-6` (15.625 ms)** on internal links.
-  - Configuring `initialLogPdelayReqInterval = -5` allows the `MDPdelayReq` state machine (IEEE 802.1AS-2020 §11.2.19) to complete two Pdelay exchanges in about 31 ms, and so to establish `meanLinkDelay`, `neighborRateRatioValid = TRUE`, and `asCapableAcrossDomains = TRUE`, all strictly within base IEEE 802.1AS-2020. When Sync messages then follow immediately, every 7.8125 ms (`-7`), full lock completes within 50 ms of link-up.
-  - On a fixed-length harness, once the initial Pdelay measurements have converged, a port may either lengthen its steady-state Pdelay interval through signaling, to at most 1 s (`logPdelayReqInterval` of `0`), or stop recomputing the link delay by setting `useMgtSettableComputeMeanLinkDelay = TRUE` and `mgtSettableComputeMeanLinkDelay = FALSE` (IEEE 802.1AS-2020 §11.2.21; these settings control `computeMeanLinkDelay`, specified in IEEE 802.1AS-2020 §10.2.5.11). The 1 s limit is the IEEE 802.1AS-2020 default and Milan's Pdelay interval (Milan v1.3 Table 4.1). It keeps the first hop's `neighborRateRatio` current enough for endpoints to follow a change in the grandmaster's oscillator (§2.1). Because `meanLinkDelay` is read-only (IEEE 802.1AS-2020 §14.8.8), loading a calibrated delay in advance, without measuring it, requires an implementation-specific mechanism outside IEEE 802.1AS (informative).
+- **Port roles.** Domain 1 runs with fixed port roles (AVB Base Profile, §2.4). On a robot, a port that faces downstream, toward limbs and perception pods, is a `TimeTransmitterPort`, and a port that faces upstream, toward the internal grandmaster, is a `TimeReceiverPort`.
+- **External ports.** External service, tether, or docking ports shall not join Domain 1 as `TimeReceiverPort`; dynamic BTCA is permitted only on Domain 0.
+- **Fast cold-boot lock (< 50 ms from link-up).** All bridges and endpoints shall support, on internal links, the fast start of the AVB Base Profile (§2.2), with an `initialLogPdelayReqInterval` of **`-5` (31.25 ms)**, and the Working Clock Sync intervals of the AVB Base Profile (§2.4), **`-7` (7.8125 ms)** and **`-6` (15.625 ms)**. With Sync every 7.8125 ms, full lock completes within 50 ms of link-up.
+- **Steady state.** A robot's harness has fixed lengths, so once the initial Pdelay measurements have converged, a port may lengthen its Pdelay interval to at most 1 s or stop recomputing the link delay, as the AVB Base Profile allows (§2.2).
 
 ### 2.3 Clock Integrity, Holdover, and Redundancy
 
-- Every actuator and zonal endpoint shall check each incoming Working Clock Sync update for plausibility against its local oscillator before using it to update its time mapping (by default, it rejects single-Sync outliers exceeding 5 µs and rate ratios outside ±200 ppm).
-- If valid Working Clock Sync updates stop arriving, an endpoint may continue running in **Clock Holdover** on its local crystal for at most `max_clock_holdover_ns` (default 50,000,000 ns, or 50 ms, which bounds the drift of a 50 ppm crystal to at most 2.5 µs). While in Clock Holdover, the node shall set the `CLOCK_HOLDOVER` fault flag. If synchronization does not recover before `max_clock_holdover_ns` expires, the node shall set `CLOCK_LOST` and transition from `Active` or `CommandCoast` to `Damping` (or to `SafeTorqueOff` if it is `Armed`).
-- Robots with dual compute modules or a redundant torso ring should run IEEE 802.1AS-2025 Hot Standby (Domain 2 tracking Domain 1 with fixed reverse paths) for failover without a time step, and may apply IEEE 802.1ASed fault-tolerant time selection across the redundant domains.
-- Segments built on 10BASE-T1S multidrop Ethernet (such as dexterous hands or tactile strips) may synchronize over half-duplex links using the draft amendment **IEEE P802.1ASds** once it is finalized (informative).
+- Every actuator and zonal endpoint shall check each incoming Working Clock Sync update for plausibility before using it, with the default bounds of the AVB Base Profile (§2.4): single-Sync outliers exceeding 5 µs and rate ratios outside ±200 ppm are rejected.
+- The holdover time of the AVB Base Profile (§2.4) is `max_clock_holdover_ns` (default 50,000,000 ns, or 50 ms), counted from the last valid Sync. A node enters **Clock Holdover** as that profile specifies, after `syncReceiptTimeout` Sync intervals without a valid Sync. While in **Clock Holdover**, the node shall set the `CLOCK_HOLDOVER` fault flag. If synchronization does not recover before `max_clock_holdover_ns` expires, the node shall set `CLOCK_LOST` and transition from `Active` or `CommandCoast` to `Damping` (or to `SafeTorqueOff` if it is `Armed`).
+- Robots with dual compute modules or a redundant torso ring should run IEEE 802.1AS-2025 Hot Standby, and segments built on 10BASE-T1S multidrop Ethernet (such as dexterous hands or tactile strips) may use IEEE P802.1ASds once it is finalized, as the AVB Base Profile describes (§2.4).
 
 ---
 
@@ -436,21 +429,21 @@ Every zonal controller, smart actuator, and modular end-effector runs an IEEE 17
 | Requirement | Reference |
 |-------------|-----------|
 | **Bridge** | |
-| Relays IEEE 802.1AS Domain 1 (Working Clock) with `externalPortConfigurationEnabled = TRUE`, fixed port roles, and support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, and a steady-state Pdelay interval of at most 1 s | §2.1, §2.2 |
-| When it is the Working Clock grandmaster, never steps while any actuator is armed or active, changes its rate by no more than 1 ppm over any 1 s, and stays within ±100 ppm of nominal | §2.1 |
+| Relays IEEE 802.1AS Domain 1 (Working Clock) as the AVB Base Profile specifies (§2.2, §2.4), with fixed port roles, support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, and a steady-state Pdelay interval of at most 1 s | §2.1, §2.2 |
+| When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Base Profile (§2.4) while any actuator is armed or active | §2.1 |
 | Runs IEEE 802.1AS Domain 0 with BTCA active whenever AVB or Milan media endpoints are present | §2.1 |
 | Transmits and receives gPTP frames untagged, at the highest internal priority (express in Tier 2) | §3.1 |
 | Supports 8 priorities, preserves priorities 3 and 2 for SR Classes A and B, supports SR Class C at priority 6, places no unshaped strict-priority queue above priorities 2 and 3, maps priorities to queues as §3.1 specifies for ports with eight and with four queues, and carries robotics control traffic in SR Class C, on VID 2 or on the Robotics Control VLAN (VID 3) | §3.1 |
 | Configures static CBS idle slopes for priority 7 and for the SR Class C reservations of core body streams, keeps the total shaped plus gated bandwidth within 75% of the port rate, and enforces either the Tier 1 store-and-forward cycle bounds or Tier 2 TAS plus Frame Preemption | §1.2, §3.2 |
 | Enforces PSFP (802.1Qci) or equivalent ingress policing on every port, including the controller and safety supervisor ports, and isolates perception streams from limb ports | §3.3 |
 | **Controller and Safety Supervisor** | |
-| When it is the Working Clock grandmaster, never steps while any actuator is armed or active, changes its rate by no more than 1 ppm over any 1 s, and stays within ±100 ppm of nominal | §2.1 |
+| When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Base Profile (§2.4) while any actuator is armed or active | §2.1 |
 | Paces `JointCommandArray` TSCF frames by the Domain 1 Working Clock, with `t_exec` in `avtp_timestamp` and `gpc_msg_id = 8C:1F:64:36:C0:08` | §2.1, §4.1, §4.2 |
 | Computes and verifies CRC-32C over `data_id \|\| gpc_msg_id \|\| avtp_timestamp \|\| payload` on all robotics frames | §5.1 |
 | Emits `SafetyHeartbeat` frames at 100 Hz or faster on priority 7, with `group_id = 0xFFFF` (for robot-wide streams), a persisted monotonic `supervisor_epoch`, `active_group_mask`, and `estop_reason` codes | §4.3.4, §5.1 |
 | Uses statically provisioned multicast MAC addresses for fast-boot core streams and MAAP for dynamically bound tools | §6.1 |
 | **Actuator and Zonal Endpoint** | |
-| Synchronizes to the Domain 1 Working Clock, with support for `initialLogPdelayReqInterval = -5`, `initialLogSyncInterval` of `-7` and `-6`, a steady-state Pdelay interval of at most 1 s, outlier filtering, and `max_clock_holdover_ns` enforcement | §2.1 to §2.3 |
+| Synchronizes to the Domain 1 Working Clock as the AVB Base Profile specifies (§2.2, §2.4), with support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, a steady-state Pdelay interval of at most 1 s, outlier filtering, and `max_clock_holdover_ns` enforcement | §2.1 to §2.3 |
 | Decodes `JointCommandArray` at its configured `slot_index`, checking the CRC-32C (covering `data_id`, `gpc_msg_id`, and `t_exec`), the `t_exec` window, a monotonic `cycle_counter` with the §5.2 restart rules, and finite floats | §4.3.2, §5.1, §5.2 |
 | Validates `SafetyHeartbeat` frames (CRC-32C, `supervisor_epoch`, counter, group bit, and `heartbeat_timeout_ns`) | §4.3.4, §5.2 |
 | Implements the 6-state safety FSM (`Init`, `Armed`, `Active`, `CommandCoast`, `Damping`, `SafeTorqueOff`) with `damping_kd` and `damping_max_torque` persisted per joint, and 0.0 (a zero-torque coast) where not configured | §5.3, §5.4 |
