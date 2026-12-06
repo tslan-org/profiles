@@ -12,7 +12,7 @@ On-body robots carry two workloads over the same physical harness: high-rate clo
 
 This profile specifies:
 
-- **Time synchronization:** the Working Clock domain of the AVB Base Profile, separate from Universal Time, with fast lock on internal links and a safe response to clock loss (§2).
+- **Time synchronization:** the Working Clock domain of the AVB Core Profile, separate from Universal Time, with fast lock on internal links and a safe response to clock loss (§2).
 - **Traffic classes, VLANs, and shaping:** an eight-priority mapping, for ports with eight or four queues, that places SR Class C and a shaped safety priority above IEEE 802.1BA SR Classes A and B, plus worst-case latency budgets for robotics traffic and AVB media (§3).
 - **Layer-2 transport framing:** packed payloads for cyclic commands, joint state, and safety heartbeats, carried as `ACF_GPC` messages in IEEE 1722 TSCF or NTSCF frames (§4).
 - **End-to-end black-channel integrity:** a Castagnoli CRC-32C protecting `data_id`, `gpc_msg_id`, `avtp_timestamp`, and the payload, together with sequence and epoch restart rules, deadline verification, and a deterministic actuator safety state machine (§5).
@@ -70,29 +70,29 @@ Points open in this draft:
 
 ## 2. Time Synchronization
 
-The AVB Base Profile specifies the two gPTP domains that this profile uses, and the rules for ports that carry them (AVB Base Profile, §2). Every device of this profile meets §2 of the AVB Base Profile. A device that takes part in stream reservation also meets its §3 and §4; a device whose streams are all statically provisioned (§6.1) does not run MRP. This section states how a robot uses the two domains and what its devices do when the Working Clock fails.
+The AVB Core Profile specifies the two gPTP domains that this profile uses, and the rules for ports that carry them (AVB Core Profile, §2). Every device of this profile meets §2 of the AVB Core Profile. A device that takes part in stream reservation also meets its §3 and §4; a device whose streams are all statically provisioned (§6.1) does not run MRP. This section states how a robot uses the two domains and what its devices do when the Working Clock fails.
 
 ### 2.1 Working Clock and Universal Time Domains
 
-- **Domain 1 (Working Clock, required for closed-loop actuation):** every bridge, controller, actuator and zonal endpoint implements the Working Clock domain of the AVB Base Profile (§2.4), and so does a safety supervisor that is the Working Clock grandmaster. Its grandmaster is internal to the robot, typically the torso compute module or the torso TSN bridge. The Working Clock is the time base for motion-cycle grids, actuation execution timestamps, observation timestamps, and 802.1Qbv Gate Control Lists.
-- **Working Clock in use:** the Working Clock is in use, in the sense of the AVB Base Profile's grandmaster rules (§2.4), while any actuator is armed or active. During that time the Working Clock never steps, and its grandmaster keeps to the rate limits of those rules.
-- **Domain 0 (Universal Time / AVB Media Clock):** runs as the AVB Base Profile specifies (§2.3), on the PTP/TAI timescale with BTCA enabled (IEEE 802.1AS-2020 §5.4.1 f) 6)). Per IEEE 802.1AS-2020 §7.2.3, every time-aware system supports Domain 0.
+- **Domain 1 (Working Clock, required for closed-loop actuation):** every bridge, controller, actuator and zonal endpoint implements the Working Clock domain of the AVB Core Profile (§2.4), and so does a safety supervisor that is the Working Clock grandmaster. Its grandmaster is internal to the robot, typically the torso compute module or the torso TSN bridge. The Working Clock is the time base for motion-cycle grids, actuation execution timestamps, observation timestamps, and 802.1Qbv Gate Control Lists.
+- **Working Clock in use:** the Working Clock is in use, in the sense of the AVB Core Profile's grandmaster rules (§2.4), while any actuator is armed or active. During that time the Working Clock never steps, and its grandmaster keeps to the rate limits of those rules.
+- **Domain 0 (Universal Time / AVB Media Clock):** runs as the AVB Core Profile specifies (§2.3), on the PTP/TAI timescale with BTCA enabled (IEEE 802.1AS-2020 §5.4.1 f) 6)). Per IEEE 802.1AS-2020 §7.2.3, every time-aware system supports Domain 0.
   - Whenever any AVB or Milan media endpoint (Basic Audio, Basic Video, Voice Assistant, or Milan) is present on the robot, **Domain 0 shall be active** with BTCA enabled so those endpoints synchronize normally.
-  - External steps, slews, or grandmaster changes on Domain 0 must not perturb Domain 1 (AVB Base Profile, §2.1).
+  - External steps, slews, or grandmaster changes on Domain 0 must not perturb Domain 1 (AVB Core Profile, §2.1).
   - Domain 0 may be left unused, with Domain 1 running alone, only on a standalone robot that has no AVB media endpoints and no external fleet synchronization.
 
 ### 2.2 External Port Configuration and Fast Lock
 
-- **Port roles.** Domain 1 runs with fixed port roles (AVB Base Profile, §2.4). On a robot, a port that faces downstream, toward limbs and perception pods, is a `TimeTransmitterPort`, and a port that faces upstream, toward the internal grandmaster, is a `TimeReceiverPort`.
+- **Port roles.** Domain 1 runs with fixed port roles (AVB Core Profile, §2.4). On a robot, a port that faces downstream, toward limbs and perception pods, is a `TimeTransmitterPort`, and a port that faces upstream, toward the internal grandmaster, is a `TimeReceiverPort`.
 - **External ports.** External service, tether, or docking ports shall not join Domain 1 as `TimeReceiverPort`; dynamic BTCA is permitted only on Domain 0.
-- **Fast cold-boot lock (< 50 ms from link-up).** All bridges and endpoints shall support, on internal links, the fast start of the AVB Base Profile (§2.2), with an `initialLogPdelayReqInterval` of **`-5` (31.25 ms)**, and the Working Clock Sync intervals of the AVB Base Profile (§2.4), **`-7` (7.8125 ms)** and **`-6` (15.625 ms)**. With Sync every 7.8125 ms, full lock completes within 50 ms of link-up.
-- **Steady state.** A robot's harness has fixed lengths, so once the initial Pdelay measurements have converged, a port may lengthen its Pdelay interval to at most 1 s or stop recomputing the link delay, as the AVB Base Profile allows (§2.2).
+- **Fast cold-boot lock (< 50 ms from link-up).** All bridges and endpoints shall support, on internal links, the fast start of the AVB Core Profile (§2.2), with an `initialLogPdelayReqInterval` of **`-5` (31.25 ms)**, and the Working Clock Sync intervals of the AVB Core Profile (§2.4), **`-7` (7.8125 ms)** and **`-6` (15.625 ms)**. With Sync every 7.8125 ms, full lock completes within 50 ms of link-up.
+- **Steady state.** A robot's harness has fixed lengths, so once the initial Pdelay measurements have converged, a port may lengthen its Pdelay interval to at most 1 s or stop recomputing the link delay, as the AVB Core Profile allows (§2.2).
 
 ### 2.3 Clock Integrity, Holdover, and Redundancy
 
-- Every actuator and zonal endpoint shall check each incoming Working Clock Sync update for plausibility before using it, with the default bounds of the AVB Base Profile (§2.4): single-Sync outliers exceeding 5 µs and rate ratios outside ±200 ppm are rejected.
-- The holdover time of the AVB Base Profile (§2.4) is `max_clock_holdover_ns` (default 50,000,000 ns, or 50 ms), counted from the last valid Sync. A node enters **Clock Holdover** as that profile specifies, after `syncReceiptTimeout` Sync intervals without a valid Sync. While in **Clock Holdover**, the node shall set the `CLOCK_HOLDOVER` fault flag. If synchronization does not recover before `max_clock_holdover_ns` expires, the node shall set `CLOCK_LOST` and transition from `Active` or `CommandCoast` to `Damping` (or to `SafeTorqueOff` if it is `Armed`).
-- Robots with dual compute modules or a redundant torso ring should run IEEE 802.1AS-2025 Hot Standby, and segments built on 10BASE-T1S multidrop Ethernet (such as dexterous hands or tactile strips) may use IEEE P802.1ASds once it is finalized, as the AVB Base Profile describes (§2.4).
+- Every actuator and zonal endpoint shall check each incoming Working Clock Sync update for plausibility before using it, with the default bounds of the AVB Core Profile (§2.4): single-Sync outliers exceeding 5 µs and rate ratios outside ±200 ppm are rejected.
+- The holdover time of the AVB Core Profile (§2.4) is `max_clock_holdover_ns` (default 50,000,000 ns, or 50 ms), counted from the last valid Sync. A node enters **Clock Holdover** as that profile specifies, after `syncReceiptTimeout` Sync intervals without a valid Sync. While in **Clock Holdover**, the node shall set the `CLOCK_HOLDOVER` fault flag. If synchronization does not recover before `max_clock_holdover_ns` expires, the node shall set `CLOCK_LOST` and transition from `Active` or `CommandCoast` to `Damping` (or to `SafeTorqueOff` if it is `Armed`).
+- Robots with dual compute modules or a redundant torso ring should run IEEE 802.1AS-2025 Hot Standby, and segments built on 10BASE-T1S multidrop Ethernet (such as dexterous hands or tactile strips) may use IEEE P802.1ASds once it is finalized, as the AVB Core Profile describes (§2.4).
 
 ---
 
@@ -429,21 +429,21 @@ Every zonal controller, smart actuator, and modular end-effector runs an IEEE 17
 | Requirement | Reference |
 |-------------|-----------|
 | **Bridge** | |
-| Relays IEEE 802.1AS Domain 1 (Working Clock) as the AVB Base Profile specifies (§2.2, §2.4), with fixed port roles, support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, and a steady-state Pdelay interval of at most 1 s | §2.1, §2.2 |
-| When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Base Profile (§2.4) while any actuator is armed or active | §2.1 |
+| Relays IEEE 802.1AS Domain 1 (Working Clock) as the AVB Core Profile specifies (§2.2, §2.4), with fixed port roles, support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, and a steady-state Pdelay interval of at most 1 s | §2.1, §2.2 |
+| When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Core Profile (§2.4) while any actuator is armed or active | §2.1 |
 | Runs IEEE 802.1AS Domain 0 with BTCA active whenever AVB or Milan media endpoints are present | §2.1 |
 | Transmits and receives gPTP frames untagged, at the highest internal priority (express in Tier 2) | §3.1 |
 | Supports 8 priorities, preserves priorities 3 and 2 for SR Classes A and B, supports SR Class C at priority 6, places no unshaped strict-priority queue above priorities 2 and 3, maps priorities to queues as §3.1 specifies for ports with eight and with four queues, and carries robotics control traffic in SR Class C, on VID 2 or on the Robotics Control VLAN (VID 3) | §3.1 |
 | Configures static CBS idle slopes for priority 7 and for the SR Class C reservations of core body streams, keeps the total shaped plus gated bandwidth within 75% of the port rate, and enforces either the Tier 1 store-and-forward cycle bounds or Tier 2 TAS plus Frame Preemption | §1.2, §3.2 |
 | Enforces PSFP (802.1Qci) or equivalent ingress policing on every port, including the controller and safety supervisor ports, and isolates perception streams from limb ports | §3.3 |
 | **Controller and Safety Supervisor** | |
-| When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Base Profile (§2.4) while any actuator is armed or active | §2.1 |
+| When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Core Profile (§2.4) while any actuator is armed or active | §2.1 |
 | Paces `JointCommandArray` TSCF frames by the Domain 1 Working Clock, with `t_exec` in `avtp_timestamp` and `gpc_msg_id = 8C:1F:64:36:C0:08` | §2.1, §4.1, §4.2 |
 | Computes and verifies CRC-32C over `data_id \|\| gpc_msg_id \|\| avtp_timestamp \|\| payload` on all robotics frames | §5.1 |
 | Emits `SafetyHeartbeat` frames at 100 Hz or faster on priority 7, with `group_id = 0xFFFF` (for robot-wide streams), a persisted monotonic `supervisor_epoch`, `active_group_mask`, and `estop_reason` codes | §4.3.4, §5.1 |
 | Uses statically provisioned multicast MAC addresses for fast-boot core streams and MAAP for dynamically bound tools | §6.1 |
 | **Actuator and Zonal Endpoint** | |
-| Synchronizes to the Domain 1 Working Clock as the AVB Base Profile specifies (§2.2, §2.4), with support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, a steady-state Pdelay interval of at most 1 s, outlier filtering, and `max_clock_holdover_ns` enforcement | §2.1 to §2.3 |
+| Synchronizes to the Domain 1 Working Clock as the AVB Core Profile specifies (§2.2, §2.4), with support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, a steady-state Pdelay interval of at most 1 s, outlier filtering, and `max_clock_holdover_ns` enforcement | §2.1 to §2.3 |
 | Decodes `JointCommandArray` at its configured `slot_index`, checking the CRC-32C (covering `data_id`, `gpc_msg_id`, and `t_exec`), the `t_exec` window, a monotonic `cycle_counter` with the §5.2 restart rules, and finite floats | §4.3.2, §5.1, §5.2 |
 | Validates `SafetyHeartbeat` frames (CRC-32C, `supervisor_epoch`, counter, group bit, and `heartbeat_timeout_ns`) | §4.3.4, §5.2 |
 | Implements the 6-state safety FSM (`Init`, `Armed`, `Active`, `CommandCoast`, `Damping`, `SafeTorqueOff`) with `damping_kd` and `damping_max_torque` persisted per joint, and 0.0 (a zero-torque coast) where not configured | §5.3, §5.4 |
