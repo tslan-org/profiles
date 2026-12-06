@@ -37,21 +37,14 @@ An entity may conform to both Milan and this profile. This profile adds stream o
 
 ### 1.3 Draft Notes (informative)
 
-The following points are open in this draft:
+The following notes apply to this draft:
 
-- **Protocol identifier.** The identifier of §3.1, sub-protocol `0x0CA`, is the one that existing implementations use. It lies outside the run of identifiers that the other tsLAN profiles use (`0x001` to `0x008`). Whether the profile keeps it or takes the next identifier in that run is not settled.
-- **H.264 profile.** The Basic Video Profile requires Constrained Baseline at level 4.0 or lower. Existing call implementations send Main or High, and pass a camera's own H.264 through unchanged. Either call pictures keep to Constrained Baseline, or this profile allows other H.264 profiles with a way for a listener to say what it decodes.
-- **MJPEG.** The Basic Video Profile requires every talker to offer MJPEG. A call sends two picture streams, and H.264 uses a fraction of the bandwidth. Whether a call's picture output must offer MJPEG, or may offer H.264 alone, is not settled; §2.3 follows the Basic Video Profile for now.
-- **Picture transit time.** Some cameras deliver a picture more than 50 ms after they capture it, so a picture stream with a maximum transit time of 50 ms arrives late. Whether a talker may state a longer transit time, which the listener then honors, is not settled.
-- **Class A pictures.** A picture stream in Class A may reserve up to 1500 octets every 125 µs, about 96 Mb/s, which is more than a 100 Mb/s link allows, and the Basic Video Profile sees little benefit in Class A for pictures. Whether a call's pictures may use Class A at all is not settled.
-- **Falling back to Class B.** Where the two ends cannot match a stream's format or class, the call is not made (§4.6). Whether the ends should instead fall back to Class B by themselves is not settled.
+- **Protocol identifier.** The identifier of §3.1, sub-protocol `0x009`, is new. Existing implementations use `0x0CA` and have to change, and versions before and after the change cannot call each other. The identifier also has to be entered in the registry.
+- **Pictures in existing implementations.** §2.3 requires the Basic Video Profile in full. Existing call implementations do not meet it yet: some offer H.264 alone on their picture output, or MJPEG without 720p, and they send H.264 in the Main or High profile, including a camera's own stream passed through unchanged.
 - **Sound format.** §2.2 follows the Basic Audio Profile: 24-bit samples in 32-bit integers. Existing implementations list a `bit_depth` of 32 first, and so send that today.
-- **Finding who takes calls.** A caller learns that an entity takes calls only by sending it CALL_PROBE (§4.1). Probing every entity on a large network is costly. A way for an entity to advertise that it takes calls is not specified.
 - **Version 3.** The fields for calls with sound alone (§4.4), for calls answered without a person (§4.5) and for Class A (§4.6) are proposals. No implementation sends them yet.
-- **Changing between sound alone and pictures during a call** is not specified.
-- **Auto-answer.** Three points are open: whether a callee may limit auto-answer to listed callers; whether an auto-answered call sends pictures or sound alone by default; and whether the callee waits before it answers, and for how long.
 - **Security.** AECP has no authentication: a caller's controller entity ID and name are whatever its messages say. A list of permitted callers is therefore advisory only. Streams are not encrypted, so anyone with a controller on the network can bind to a call's streams.
-- **Not specified:** echo cancellation, calls among more than two, and screen sharing.
+- **Not specified in this version:** changing between sound alone and pictures during a call, echo cancellation, calls among more than two, and screen sharing.
 
 ---
 
@@ -62,7 +55,7 @@ The following points are open in this draft:
 A call endpoint's entity has, for calls:
 
 - a sound STREAM_OUTPUT and a sound STREAM_INPUT;
-- a picture STREAM_OUTPUT and a picture STREAM_INPUT, if it sends or shows pictures.
+- a picture STREAM_OUTPUT and a picture STREAM_INPUT, if it sends or shows pictures. Pictures are optional: an endpoint without them takes calls with sound alone (§4.4).
 
 The sound streams of a call are separate from the entity's other sound streams. A computer's main output often feeds a mixer or loudspeakers through a standing connection, and a call must not disturb it.
 
@@ -89,9 +82,13 @@ A call's picture streams meet the Basic Video Profile, with these choices:
 
 | Parameter | Value |
 |-----------|-------|
-| Format | CVF, in a format of the Basic Video Profile |
+| Format | CVF, MJPEG or H.264, as the Basic Video Profile specifies them |
 | SR class | B, or A where both ends support it (§4.6), with at most one AVTPDU of up to 1500 octets per class measurement interval |
 | Maximum transit time | 50 ms in Class B, 2 ms in Class A |
+
+A call endpoint that sends or shows pictures meets the Basic Video Profile in full, with no exception for calls. Its picture output offers MJPEG and its picture input accepts MJPEG, so any two such endpoints share a picture format. H.264 is optional, and where it is used it is in the Constrained Baseline profile at level 4.0 or lower. A side whose camera sends H.264 in another profile or at a higher level does not pass that stream through: it codes the pictures again, or sends MJPEG.
+
+In Class A, a picture stream may reserve up to 1500 octets every 125 µs, about 96 Mb/s, so Class A pictures suit links faster than 100 Mb/s (informative).
 
 A talker that codes H.264 itself should send no B pictures and should send an IDR picture at least once a second, so that a listener that joins or loses an AVTPDU shows a picture again within a second.
 
@@ -105,7 +102,7 @@ Both sides follow the same gPTP time, so each can state exactly when it captured
 
 A talker that cannot stamp its sound all the way back to its capture time, because too little of the transit time would remain to send it, shall delay the presentation times of its pictures by the same amount. Sound and pictures then keep the same offset from their capture, and the listener's rule above still holds. In Class A, the transit time of 2 ms leaves little room to stamp sound back, so this case is the usual one there (informative).
 
-A listener may measure *A* once the sound's playout has settled, a few seconds into the call, and may take *V* as one frame of its display. A camera that delivers a picture later than the picture stream's maximum transit time makes the pictures late, and the listener then lines up at a correspondingly later *D* (informative).
+A listener may measure *A* once the sound's playout has settled, a few seconds into the call, and may take *V* as one frame of its display. The maximum transit time of a picture stream is fixed (§2.3), and a talker does not state a longer one. A camera that delivers a picture later than that makes the pictures late, and the listener then lines up at a correspondingly later *D* (informative).
 
 ### 2.5 Mute and Camera Off
 
@@ -118,14 +115,14 @@ A listener may measure *A* once the sound's playout has settled, a few seconds i
 
 ### 3.1 Protocol Identifier
 
-The messages of this section are IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` and `VENDOR_UNIQUE_RESPONSE` PDUs (IEEE 1722.1-2021 §9.6). They use the MA-S of the AVB Lite Profile, with the sub-protocol identifier `0x0CA`:
+The messages of this section are IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` and `VENDOR_UNIQUE_RESPONSE` PDUs (IEEE 1722.1-2021 §9.6). They use the MA-S of the AVB Lite Profile, with the sub-protocol identifier `0x009`:
 
 | Bits  | Field | Value |
 |-------|-------|-------|
 | 47–12 | MA-S OUI | `0x8C1F6436C` |
-| 11–0  | Sub-protocol identifier | `0x0CA` |
+| 11–0  | Sub-protocol identifier | `0x009` |
 
-On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 CA`.
+On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 09`.
 
 ### 3.2 Common Fields, Versions, Status and Timing
 
@@ -212,7 +209,7 @@ Each side thus learns the other's outputs and their formats without enumerating 
 
 ### 3.7 Ending and Keeping a Call
 
-- **CALL_DECLINE.** The callee refuses the call. From version 3, a `reason` octet follows the common fields in CALL_DECLINE and in CALL_HANG_UP: 0 for no reason given, and 1, NO_MATCHING_FORMAT, where the two ends cannot match a stream's format or class (§4.6).
+- **CALL_DECLINE.** The callee refuses the call. From version 3, a `reason` octet follows the common fields in CALL_DECLINE and in CALL_HANG_UP: 0 for no reason given, and 1, NO_MATCHING_FORMAT, where the two ends cannot match a stream's format even in Class B (§4.6).
 - **CALL_BUSY.** The callee's application is in another call. A call entity that refuses a ring itself answers CALL_RING with NO_RESOURCES instead (§4.3), and a caller may show both as busy.
 - **CALL_CANCEL.** The caller gives up before the call is answered. Either side also sends CALL_CANCEL in answer to a message about a call that it does not know or that has ended: a side that receives CALL_RINGING, CALL_ACCEPT or CALL_ALIVE for such a call answers SUCCESS and then sends CALL_CANCEL. Without this, a side that had ended a call in silence would keep the other side in it by answering its CALL_ALIVE.
 - **CALL_HANG_UP.** Either side ends an answered call.
@@ -226,7 +223,7 @@ Apart from that `reason`, these messages carry only the common fields.
 
 ### 4.1 Order of a Call
 
-1. The caller may send CALL_PROBE to learn which entities take calls and under what names. A caller that shows a list of people to call sends CALL_PROBE again from time to time while the list is shown, and removes an entity that has stopped answering.
+1. The caller finds who takes calls (§4.7), and may send CALL_PROBE to an entity, as §4.7 allows, to learn its flags and name.
 2. The caller sends CALL_RING to the callee's call entity.
 3. The callee's call entity starts the call application if it is not running, and gives it the caller's controller entity ID, MAC address, `call_id` and name. The application shows the call and sends CALL_RINGING; the caller answers with its streams.
 4. The person answers, and the callee sends CALL_ACCEPT with its streams.
@@ -296,6 +293,8 @@ A callee may answer calls without a person, as an intercom or a room unit does. 
 - It sets AUTO_ANSWERED, bit 0 of the `accept_flags` octet that follows the streams and `stream_classes` in CALL_ACCEPT, so that the caller can show that the call was answered without a person. Other bits are zero.
 - For as long as an auto-answered call lasts, the callee shall make it known where it is, with a sound when the call starts and a visible indication throughout.
 
+Whom a callee answers without a person, whether such a call includes its pictures, and whether it waits before it answers are settings of the callee's application, and this profile does not specify them. A callee that answers only some callers should bear in mind that a caller's identity is not authenticated (§1.3).
+
 An endpoint that has no separate call application may let its call entity do the application's part as well, with the call entity's entity ID as both the target of CALL_RING and the controller of its later messages.
 
 ### 4.6 Matching Formats and Classes (version 3, proposed)
@@ -307,13 +306,22 @@ A stream can run only if its talker and its listener use the same stream format 
 - A side states the classes of its streams in the `stream_classes` octet that follows its streams (§3.6): bit 0 is set if the picture stream is in Class A, and bit 1 if the sound stream is. A clear bit, or no octet, means Class B. Other bits are zero. For the sound stream, bit 1 agrees with the samples per frame of its format.
 - An endpoint that can send and receive its call streams in Class A sets CLASS_A in its CALL_PROBE response (§3.4).
 
-**Who chooses.** The caller chooses the class of each stream. It may choose Class A only if the callee's CALL_PROBE response set CLASS_A; a caller that does not know the callee's flags uses Class B. It states its choice with its streams, in its response to CALL_RINGING. The callee uses the same format and class, stream for stream, for its own outputs.
+**Who chooses.** The caller chooses the class of each stream. It may choose Class A only if the callee's CALL_PROBE response set CLASS_A; a caller that does not know the callee's flags uses Class B. It states its choice with its streams, in its response to CALL_RINGING. The callee uses the same format and class, stream for stream, for its own outputs. For MJPEG, the same format means the same picture size; the RFC 2435 type may differ, because every listener accepts both types (Basic Video Profile).
 
-**Where the ends cannot match.**
+**Falling back to Class B.** Every call endpoint supports Class B for each of its call streams (§2.2), so the two ends can always meet there.
 
-- A callee that cannot receive the caller's stated format or class, or cannot send in it, does not accept the call. It sends CALL_DECLINE with the `reason` NO_MATCHING_FORMAT (§3.7).
-- A caller that cannot take the streams stated in CALL_ACCEPT sends CALL_HANG_UP with the same `reason`.
-- In both cases, each side shows that the call could not be made, and not that it was declined.
+- A callee that cannot receive a stream in the format or class that the caller stated, or cannot send in it, states that stream in Class B in its CALL_ACCEPT, in the format that every call endpoint shares: for sound, the format of §2.2, and for pictures, MJPEG at 720p, which every talker offers and every listener accepts (Basic Video Profile).
+- A caller that finds, in CALL_ACCEPT, a stream stated in another format or class than its own changes its own output for that stream to the format and class in CALL_ACCEPT, and does so before it answers CALL_ACCEPT, because the format of an output cannot be changed once it is running. A callee that stated a stream in another format or class than the caller's binds that input only after the caller has answered CALL_ACCEPT with SUCCESS. Each side binds its input in the format agreed.
+- The call fails only if the two ends cannot match a stream even in Class B. The callee then sends CALL_DECLINE with the `reason` NO_MATCHING_FORMAT (§3.7), or the caller sends CALL_HANG_UP with that `reason`, and each side shows that the call could not be made, and not that it was declined.
+
+### 4.7 Finding Who Takes Calls
+
+ADP has no field in which an entity could say that it takes calls, so a caller asks each likely entity with CALL_PROBE. The following rules keep that cheap:
+
+- A call entity shall set the VENDOR_UNIQUE_SUPPORTED entity capability in its ADP advertisements.
+- A caller sends CALL_PROBE only to entities that set that capability.
+- A caller may probe an entity once when ADP shows that the entity has appeared or has changed. Otherwise it probes only while it shows its list of people to call.
+- While a caller shows that list, it may probe again from time to time, so that names and flags are current, and it removes an entity that ADP shows as departed or that has stopped answering.
 
 ---
 
@@ -324,8 +332,8 @@ A stream can run only if its talker and its listener use the same stream format 
 | **Call endpoint** | |
 | Has a sound STREAM_OUTPUT and STREAM_INPUT for calls, apart from its other sound streams, and a picture output and input if it sends or shows pictures | §2.1 |
 | Supports Class B for every call stream, and may support Class A | §2.2, §2.3, §4.6 |
-| Sends call sound as a 2-channel AAF stream at 48 kHz, with a maximum transit time of 12 ms in Class B or 2 ms in Class A | §2.2 |
-| Sends call pictures as a CVF stream of the Basic Video Profile, with a maximum transit time of 50 ms in Class B or 2 ms in Class A | §2.3 |
+| Meets the Basic Audio Profile for its call sound, sent as a 2-channel AAF stream at 48 kHz, with a maximum transit time of 12 ms in Class B or 2 ms in Class A | §2.2 |
+| If it sends or shows pictures, meets the Basic Video Profile in full for its call pictures, with a maximum transit time of 50 ms in Class B or 2 ms in Class A | §2.3 |
 | Stamps sound and pictures with their capture time plus the maximum transit time | §2.4 |
 | Plays sound and shows pictures the same time after their capture | §2.4 |
 | Delays its pictures' presentation times by any amount by which it cannot stamp its sound back to capture | §2.4 |
@@ -338,11 +346,13 @@ A stream can run only if its talker and its listener use the same stream format 
 | Keeps the timers of a call, and ends the call as they specify | §4.1 |
 | Sends sound and pictures on its call outputs only while it has an answered call, whoever has bound them, and stops at once when the call ends | §4.2 |
 | Answers CALL_RINGING, CALL_ACCEPT or CALL_ALIVE for a call it does not have with SUCCESS, then sends CALL_CANCEL | §3.7 |
-| Binds only its own inputs, in the formats that the other side stated, and unbinds them when the call ends for any reason | §4.2 |
+| Binds only its own inputs, in the formats that the other side stated or that §4.6 agreed, and unbinds them when the call ends for any reason | §4.2 |
 | In a call with sound alone, states and binds no picture stream (version 3) | §4.4 |
 | Makes an auto-answered call known where it is for as long as it lasts, and sets AUTO_ANSWERED (version 3) | §4.5 |
-| Binds an input only to an output whose stated format and class the input accepts, and ends the call with NO_MATCHING_FORMAT where the ends cannot match (version 3) | §4.6 |
+| As callee, uses the caller's format and class for its own outputs, stream for stream, or falls back to Class B; binds an input only to an output whose stated format and class the input accepts; and ends the call with NO_MATCHING_FORMAT only where they cannot match even there (version 3) | §4.6 |
+| Probes only entities that set VENDOR_UNIQUE_SUPPORTED: at most once when each appears or changes, and otherwise only while its list of people to call is shown | §4.7 |
 | **Call entity** | |
+| Sets the VENDOR_UNIQUE_SUPPORTED entity capability in ADP | §4.7 |
 | Answers CALL_PROBE with its flags and name | §3.4 |
 | Answers CALL_RING, and starts the call application if it is not running | §3.3, §3.5 |
 | Answers a repeated CALL_RING within 30 s with SUCCESS, without ringing again | §3.5, §4.3 |
