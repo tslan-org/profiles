@@ -33,7 +33,7 @@ Control laws, functional safety, and media-like sensors such as cameras and micr
 
 - **Basic Audio Profile:** a sensor channel sampled faster than 4 kHz, such as a contact microphone or a tactile vibration pickup, is treated as audio for transport purposes and is carried as an AAF stream under the Basic Audio Profile (informative).
 - **Basic Video Profile:** sensors that produce images, such as cameras and optical tactile sensors, use the Basic Video Profile.
-- **Robotics Profile:** the Robotics Profile's joint command and joint state arrays are control streams of this profile (§2.3), with `gpc_msg_id` `8C:1F:64:36:C0:08` as their cluster format. The data from its IMUs, force/torque sensors and tactile maps can be carried as sensor streams of this profile. Its Working Clock, safety heartbeat and safety state machine remain defined in the Robotics Profile.
+- **Robotics Profile:** the Robotics Profile's joint command and joint state arrays are control streams of this profile (§2.3), with `gpc_msg_id` `8C:1F:64:36:C0:08` as their cluster format. The data from its IMUs, force/torque sensors and tactile maps can be carried as sensor streams of this profile. Its safety heartbeat and safety state machine remain defined in the Robotics Profile, and the Working Clock that it uses is defined in the AVB Base Profile (§2.4).
 - **Milan:** Milan entities need no changes: they use only Classes A and B, and they ignore this profile's streams and SR class. However, Class C is queued above Classes A and B, so on a port that carries both Class C and Class A or B streams, Class C traffic adds to the latency of Classes A and B. This profile's §5.1 limits that traffic and requires a network that carries Milan streams to check that Class A stays within its 2 ms latency bound.
 
 ### 1.3 Draft Notes (informative)
@@ -148,7 +148,7 @@ In sensor and event streams, the `message_timestamp` of each `ACF_SENSOR` messag
 
 ### 4.3 Time Base
 
-Timestamps are expressed in the time of the gPTP domain that the entity's clock domain follows, which is domain 0 unless a profile specifies otherwise. The Robotics Profile uses its Working Clock domain (informative).
+Timestamps are expressed in the time of the gPTP domain that the entity's clock domain follows, which is domain 0 unless a profile specifies otherwise. The Robotics Profile uses the Working Clock domain of the AVB Base Profile, §2.4 (informative).
 
 ### 4.4 Rates
 
