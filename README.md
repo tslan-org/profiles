@@ -1,23 +1,45 @@
-# profiles
-tsLAN Profiles
+# tsLAN Profiles
 
-## audio
-- Basic Audio Profile
-- Extended Audio Profile
+tsLAN profiles are short specifications that close the gaps between the IEEE standards for time-sensitive networking and devices that work together. Each profile covers one subject and states its conformance requirements.
 
-## network
-- AVB Lite Profile
+All profiles are drafts. The version of each is given at the top of its file.
 
-## wireless
-- AVB Wireless Profile
+## Network
 
-## video
-- Basic Video Profile
-- Extended Video Profile
+| Profile | Version | Subject |
+|---------|---------|---------|
+| [AVB Base](avb_base.md) | 0.1-draft | The smallest set of clarifications to gPTP and stream reservation that devices need in order to synchronize, reserve and connect reliably, in any domain |
+| [AVB Lite](avb_lite.md) | 1.0-draft | A working, if degraded, path for AVB endpoints over Ethernet switches that are not AVB bridges |
+| [AVB Wireless](avb_wireless.md) | 1.1-draft | AVB and AVB Lite streams across one IEEE 802.11 hop |
 
-## voice
-- Voice Assistant Profile
+## Audio
 
-## robotics
-- Robotics Profile
-- Robotics TSCF Streams Profile
+| Profile | Version | Subject |
+|---------|---------|---------|
+| [Basic Audio](audio_basic.md) | 1.1-draft | Basic requirements for audio streams |
+| [Extended Audio](audio_extended.md) | 1.1-draft | Further audio formats, in addition to Basic Audio |
+
+## Video
+
+| Profile | Version | Subject |
+|---------|---------|---------|
+| [Basic Video](video_basic.md) | 1.0-draft | Video without content protection, up to 1080p at 30 frames per second |
+| [Extended Video](video_extended.md) | Under development | Extended requirements for video streams |
+
+## Voice and Calling
+
+| Profile | Version | Subject |
+|---------|---------|---------|
+| [Voice Assistant](voice_assistant.md) | 1.0-draft | Audio endpoints that hold spoken conversations with a voice assistant on the network |
+| [AV Calling](av_calling.md) | 0.1-draft | Calls between two computers on the same network, with sound and pictures or with sound alone |
+
+## Robotics
+
+| Profile | Version | Subject |
+|---------|---------|---------|
+| [Robotics](robotics.md) | 1.0-draft | On-body robotics networks: synchronized actuation, perception, and coexistence with AVB media |
+| [Robotics TSCF Streams](robotics_tscf.md) | 1.0-draft | AVB stream types for sensor data and actuator control |
+
+## License
+
+MIT, see [LICENSE](LICENSE).
