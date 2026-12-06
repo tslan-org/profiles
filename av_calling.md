@@ -29,7 +29,7 @@ A call has two sides. Calls among more than two are not specified.
 
 ### 1.2 Relation to Other Profiles and Milan
 
-The sound streams of a call meet the Basic Audio Profile, and the picture streams meet the Basic Video Profile, with the choices of §2. The AVB Base Profile applies to a call endpoint, and its rule that a talker starts sending when it registers a Listener Ready (AVB Base Profile, §4.2) is what a call relies on to start its streams. The AVB Lite Profile and the AVB Wireless Profile apply to a call endpoint that uses them.
+The sound streams of a call meet the Basic Audio Profile, and the picture streams meet the Basic Video Profile, with the choices of §2. The AVB Core Profile applies to a call endpoint, and its rule that a talker starts sending when it registers a Listener Ready (AVB Core Profile, §4.2) is what a call relies on to start its streams. The AVB Lite Profile and the AVB Wireless Profile apply to a call endpoint that uses them.
 
 The vendor-unique messages of §3 follow the pattern of the Voice Assistant protocol (Voice Assistant Profile, §4) and use the same MA-S.
 
@@ -256,7 +256,7 @@ The silence timer runs for the callee from the ring, and for the caller from its
 - A side shall send sound and pictures on its call outputs only while it has an answered call. At any other time its sound output sends silence and its picture output sends nothing, whoever has bound them. Binding alone does not protect a person, because any controller can bind any input to any output.
 - A side whose call ends stops sending at once, even if the other side's inputs are still bound.
 - Each side binds only its own stream inputs, to the outputs that the other side stated. Before it binds an input, it sets the input's stream format to the format stated for that output. Neither side's controller changes the other side's entity.
-- A talker starts sending a call stream only when it registers a Listener Ready for it (AVB Base Profile, §4.2). A bridge discards the frames of an SR class toward a port that has no reservation, so frames sent earlier would be lost (informative).
+- A talker starts sending a call stream only when it registers a Listener Ready for it (AVB Core Profile, §4.2). A bridge discards the frames of an SR class toward a port that has no reservation, so frames sent earlier would be lost (informative).
 - When a call ends for any reason, whether it is hung up, cancelled, declined or lost, each side unbinds its inputs. A talker stops sending when its last listener has gone.
 
 If a side disappears without unbinding, its listener registration ends through MRP, and until then the other side's talker may keep sending (informative).
