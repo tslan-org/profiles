@@ -40,6 +40,24 @@ All profiles are drafts. The version of each is given at the top of its file.
 | [Robotics](robotics.md) | 1.0-draft | On-body robotics networks: synchronized actuation, perception, and coexistence with AVB media |
 | [Robotics TSCF Streams](robotics_tscf.md) | 1.0-draft | AVB stream types for sensor data and actuator control |
 
+## Requirement IDs
+
+Each conformance requirement has an ID made of its profile's prefix and a number, such as `CORE-04`. Test tools and reports cite requirements by these IDs.
+
+| Prefix | Profile |
+|--------|---------|
+| `CORE` | AVB Core |
+| `LITE` | AVB Lite |
+| `WL` | AVB Wireless |
+| `VA` | Voice Assistant |
+| `CALL` | AV Calling |
+| `ROBO` | Robotics |
+| `TSCF` | Robotics TSCF Streams |
+
+An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used. Basic Audio, Extended Audio and Basic Video have no conformance list yet.
+
+`scripts/check_requirement_ids.py` checks that every requirement has an ID and that no ID or prefix is used twice. It runs on every push.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
