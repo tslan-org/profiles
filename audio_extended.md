@@ -6,7 +6,7 @@ Version: 1.1-draft
 
 ---
 
-## Stream Format
+## 1. Stream Format
 
 Talkers and listeners must also support the following formats:
 
@@ -18,7 +18,7 @@ Talkers and listeners must also support the following formats:
 
 ---
 
-## SR Class
+## 2. SR Class
 
 Talkers and listeners must support both SR Class A and SR Class B at every sample rate. The Basic Audio Profile's exemption from Class A, for devices that cannot handle 8000 frames per second, does not apply.
 
@@ -36,3 +36,15 @@ As in the Basic Audio Profile, a stream size is required in an SR class only if 
 | 48 kHz | 32 channels | 16 channels |
 | 96 kHz | 16 channels | 8 channels |
 | 192 kHz | 8 channels | 2 channels |
+
+---
+
+## 3. Conformance
+
+| ID | Requirement | Reference |
+|----|-------------|-----------|
+| | **Talker and listener** | |
+| EA-01 | Meets every requirement of the Basic Audio Profile, apart from its exemption from SR Class A | §2 |
+| EA-02 | Supports AAF with 24-bit samples packed in 32-bit integers, at 96 kHz and at 192 kHz | §1 |
+| EA-03 | Supports both SR Class A and SR Class B at every sample rate, with the samples per frame of the table | §2 |
+| EA-04 | Supports, at each sample rate and in each SR class, the 2-channel stream, and the 8-channel stream where its frames fit in one Ethernet frame | §2 |
