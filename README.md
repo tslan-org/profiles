@@ -49,12 +49,15 @@ Each conformance requirement has an ID made of its profile's prefix and a number
 | `CORE` | AVB Core |
 | `LITE` | AVB Lite |
 | `WL` | AVB Wireless |
+| `BA` | Basic Audio |
+| `EA` | Extended Audio |
+| `BV` | Basic Video |
 | `VA` | Voice Assistant |
 | `CALL` | AV Calling |
 | `ROBO` | Robotics |
 | `TSCF` | Robotics TSCF Streams |
 
-An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used. Basic Audio, Extended Audio and Basic Video have no conformance list yet.
+An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used. Extended Video has no conformance list yet.
 
 `scripts/check_requirement_ids.py` checks that every requirement has an ID and that no ID or prefix is used twice. It runs on every push.
 
