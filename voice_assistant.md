@@ -148,7 +148,7 @@ GET_VOICE_CAPABILITIES reports what a voice unit can do and what its capture str
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 4 | 1 | `profile_version` | 1 |
+| 4 | 1 | `protocol_version` | The protocol version that the endpoint implements: 1 |
 | 5 | 1 | `channel_count` | The number of channels in the capture stream's current format; each channel is described by a channel entry below |
 | 6 | 2 | `flags` | Bit 0 AUX: the endpoint writes the voice activity byte (§3). Bit 1 DOUBLE_TALK: the endpoint sets the byte's `double_talk` bit. Bit 2 SPEECH_PROBABILITY: the endpoint sets the byte's `speech_probability` field. Bit 3 AEC: the endpoint cancels echo before channel 1. Bit 4 NOISE_SUPPRESSION: the endpoint suppresses noise before channel 1. Bit 5 WAKE_WORD: the endpoint detects wake words. Bit 6 BUTTON: the endpoint has buttons. Bit 7 INDICATOR: the endpoint shows the indicator states of §4.5. Bit 8 PLAYED_COPY: the endpoint carries a played channel (§2.2). Bit 9 COPY_BEFORE_VOLUME: the played copy is taken before the volume control, and the assistant applies the volume to the copy itself. Bit 10 COPY_EXCLUDES_LOCAL: the copy does not include sounds that the endpoint plays of its own accord. Bit 11 LOCAL_PLAYBACK: the endpoint plays sounds of its own, on which DUCK_LOCAL and STOP_LOCAL act. Bit 12 MIX: reserved for a later revision and set to 0. Other bits are zero |
 | 8 | 2 | `stream_input_index` | The index of the STREAM_INPUT descriptor of the voice unit's playback stream |
@@ -172,6 +172,8 @@ Each channel entry has the following layout:
 | 2 | 2 | `x_mm` | Signed. The microphone's position in millimetres from the endpoint's reference point, positive toward the endpoint's front; 0 for other kinds |
 | 4 | 2 | `y_mm` | Signed, positive toward the endpoint's left |
 | 6 | 2 | `z_mm` | Signed, positive upward |
+
+The `protocol_version` field is the version of the protocol of this section. It counts changes to the messages, and is separate from the version of this profile, which is given under the title.
 
 The capabilities of an endpoint with eight channels take 96 octets, well within the 508 octets of a vendor-unique payload. An endpoint sends this response unsolicited whenever its content changes, for example when a change to the capture stream's format changes the channel count. The capabilities are not configured, so there is nothing in them to persist.
 
