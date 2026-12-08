@@ -15,6 +15,8 @@ This profile covers a single 802.11 infrastructure hop: one access point that is
 3. **Admission** (§4), which counts frames as well as bandwidth, treats Class B as the hop's primary class, and admits Class A only on an access point that can carry it, and only if a controller allows it.
 4. **Discovery and status** (§5): a status query that tells controllers which interfaces are wireless, which access point a station is associated with, and the state of the hop's link and time synchronization.
 
+The access point, as a bridge, and the stations, as talkers and listeners, shall meet the AVB Core Profile. This profile specifies where the wireless hop differs from it: how time crosses the hop (§2), and the MRP timers of the wireless port (§4).
+
 Mode B and unicast translation are interim measures. When a platform exposes the standard carriers (IEEE 802.1AS-2020 §12 over FTM or TM, and IEEE 802.11aa GCR/DMS for group delivery), implementations should migrate to them. The wire formats are chosen so that migration changes the carrier but not the payload.
 
 Class B is the wireless hop's primary class: formats sized for Class B use half as many frames as formats sized for Class A (§4). IEEE 802.1BA excludes Class A over 802.11 media, whose latency cannot meet Class A's 2 ms bound. This profile nevertheless admits Class A as an exception, on an access point that can carry it and only if a controller allows it, so that talkers that send only Class A can reach stations (§4).

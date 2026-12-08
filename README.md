@@ -12,6 +12,8 @@ All profiles are drafts. The version of each is given at the top of its file.
 | [AVB Lite](avb_lite.md) | 1.0-draft | A working, if degraded, path for AVB endpoints over Ethernet switches that are not AVB bridges |
 | [AVB Wireless](avb_wireless.md) | 1.1-draft | AVB and AVB Lite streams across one IEEE 802.11 hop |
 
+The other profiles build on AVB Core, and require their devices to meet it.
+
 ## Audio
 
 | Profile | Version | Subject |

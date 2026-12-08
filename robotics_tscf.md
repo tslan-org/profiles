@@ -31,6 +31,7 @@ Control laws, functional safety, and media-like sensors such as cameras and micr
 
 ### 1.2 Relation to Other Profiles
 
+- **AVB Core Profile:** every sensor talker, actuator listener, motion controller and bridge meets the AVB Core Profile. This profile adds Class C and its reservation (§5).
 - **Basic Audio Profile:** a sensor channel sampled faster than 4 kHz, such as a contact microphone or a tactile vibration pickup, is treated as audio for transport purposes and is carried as an AAF stream under the Basic Audio Profile (informative).
 - **Basic Video Profile:** sensors that produce images, such as cameras and optical tactile sensors, use the Basic Video Profile.
 - **Robotics Profile:** the Robotics Profile's joint command and joint state arrays are control streams of this profile (§2.3), with `gpc_msg_id` `8C:1F:64:36:C0:08` as their cluster format. The data from its IMUs, force/torque sensors and tactile maps can be carried as sensor streams of this profile. Its safety heartbeat and safety state machine remain defined in the Robotics Profile, and the Working Clock that it uses is defined in the AVB Core Profile (§2.4).

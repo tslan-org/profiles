@@ -28,7 +28,7 @@ Other controllers may enumerate a voice endpoint and set its controls, as they w
 
 ### 1.2 Relation to Other Profiles
 
-All requirements of the Basic Audio Profile apply to the streams of a voice endpoint. The AVB Lite Profile and the AVB Wireless Profile also apply to an endpoint that uses them (§6).
+All requirements of the AVB Core Profile apply to a voice endpoint and to the assistant. All requirements of the Basic Audio Profile apply to the streams of a voice endpoint. The AVB Lite Profile and the AVB Wireless Profile also apply to an endpoint that uses them (§6).
 
 The vendor-unique messages of §4 follow the pattern of the AVB Lite status query (AVB Lite Profile, §2.4) and the AVB Wireless status query (AVB Wireless Profile, §5), and use the same MA-S.
 
