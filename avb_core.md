@@ -10,7 +10,7 @@ Version: 0.9-draft
 
 IEEE 802.1BA defines AVB by reference to IEEE 802.1AS (gPTP), IEEE 802.1Q (stream reservation and shaping) and IEEE 1722 (AVTP). Devices that implement those standards correctly can still fail to work together, because the standards leave some values and behaviors open, and because some of their requirements are often missed. Other specifications have closed some of these gaps, each targeting a specific domain such as professional audio. Many of the choices made in this profile are intended to preserve compatibility with those specifications.
 
-Each requirement is written out in full in this profile. The table of §7 shows how each requirement relates to the IEEE standards.
+Each requirement is written out in full in this profile. The table of §7 shows how each requirement interacts with the IEEE standards.
 
 - **Time synchronization:** rules for every port that keep `asCapable` stable, intervals and timeouts for the media clock domain, and a Working Clock domain for control systems (§2).
 - **Stream reservation:** MRP timers and PDU handling, SR class domains, VLAN membership, and reservation parameters (§3).
@@ -351,8 +351,8 @@ The IEEE standards already contain the following requirements. This profile adds
 
 This table relates each requirement of §2 to §4 to the IEEE standards. The last column notes where a requirement goes beyond, narrows or departs from IEEE 802.1AS-2020, IEEE 802.1Q-2022, IEEE 802.1BA, IEEE 1722-2016 or IEEE 1722.1-2021; "None" means that it lies within what those standards specify or allow.
 
-| Requirement | Section | Relation to the IEEE standards |
-|-------------|---------|--------------------------------|
+| Requirement | Section | Interaction with IEEE standards |
+|-------------|---------|---------------------------------|
 | Two gPTP domains, with domain 1 undisturbed by domain 0 | §2.1 | None. Multiple domains are part of IEEE 802.1AS-2020 |
 | `Pdelay_Req` interval of 900 ms to 1500 ms | §2.2 | Narrower. IEEE 802.1AS asks only that the mean interval, and 90% of the intervals, lie within ±30% |
 | Fast start at 31.25 ms, and a Pdelay interval lengthened to at most 1 s | §2.2 | None. Uses the interval settings and signaling of IEEE 802.1AS |
