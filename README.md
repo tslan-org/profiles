@@ -8,7 +8,7 @@ All profiles are drafts. The version of each is given at the top of its file.
 
 | Profile | Version | Subject |
 |---------|---------|---------|
-| [AVB Core](avb_core.md) | 0.1-draft | The smallest set of clarifications to gPTP and stream reservation that devices need in order to synchronize, reserve and connect reliably, in any domain |
+| [AVB Core](avb_core.md) | 0.9-draft | The smallest set of clarifications to gPTP and stream reservation that devices need in order to synchronize, reserve and connect reliably, in any domain |
 | [AVB Lite](avb_lite.md) | 1.0-draft | A working, if degraded, path for AVB endpoints over Ethernet switches that are not AVB bridges |
 | [AVB Wireless](avb_wireless.md) | 1.1-draft | AVB and AVB Lite streams across one IEEE 802.11 hop |
 

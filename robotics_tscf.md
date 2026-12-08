@@ -29,12 +29,12 @@ Control laws, functional safety, and media-like sensors such as cameras and micr
 - **ATDECC controller:** the ATDECC role that enumerates entities and connects their streams.
 - **Bridge:** an AV bridge that forwards and shapes the streams and, if it is able to, supports Class C (§5).
 
-### 1.2 Relation to Other Profiles and Milan
+### 1.2 Relation to Other Profiles
 
 - **Basic Audio Profile:** a sensor channel sampled faster than 4 kHz, such as a contact microphone or a tactile vibration pickup, is treated as audio for transport purposes and is carried as an AAF stream under the Basic Audio Profile (informative).
 - **Basic Video Profile:** sensors that produce images, such as cameras and optical tactile sensors, use the Basic Video Profile.
 - **Robotics Profile:** the Robotics Profile's joint command and joint state arrays are control streams of this profile (§2.3), with `gpc_msg_id` `8C:1F:64:36:C0:08` as their cluster format. The data from its IMUs, force/torque sensors and tactile maps can be carried as sensor streams of this profile. Its safety heartbeat and safety state machine remain defined in the Robotics Profile, and the Working Clock that it uses is defined in the AVB Core Profile (§2.4).
-- **Milan:** Milan entities need no changes: they use only Classes A and B, and they ignore this profile's streams and SR class. However, Class C is queued above Classes A and B, so on a port that carries both Class C and Class A or B streams, Class C traffic adds to the latency of Classes A and B. This profile's §5.1 limits that traffic and requires a network that carries Milan streams to check that Class A stays within its 2 ms latency bound.
+- **Classes A and B:** Entities that use only Classes A and B need no changes: they ignore this profile's streams and SR class. However, Class C is queued above Classes A and B, so on a port that carries both Class C and Class A or B streams, Class C traffic adds to the latency of Classes A and B. This profile's §5.1 limits that traffic and requires a network that carries Class A streams to check that Class A stays within its 2 ms latency bound.
 
 ### 1.3 Draft Notes (informative)
 
@@ -210,7 +210,7 @@ This profile leaves priority 7 for safety profiles to use, for example for the R
 **Sharing a port with Classes A and B.** Class C is queued above Classes A and B, so Class C traffic adds to the interference that Class A and Class B frames experience at each hop (IEEE 802.1Q-2022 Annex L.3). On a port that carries Class A or Class B streams:
 
 - the bridge keeps the total bandwidth reserved for Classes A, B and C within 75% of the port's transmit rate, through the deltaBandwidth of each class (IEEE 802.1Q-2022 §34.3); and
-- a network that carries Milan streams checks that Class A stays within its 2 ms latency bound over the most hops that a Class A stream crosses, taking into account the largest bursts that Class C and priority 7 can send. The Robotics Profile's §3.2 works through one such case and arrives at about 48 µs per hop on a 1 Gb/s trunk (informative).
+- a network that carries Class A streams checks that Class A stays within its 2 ms latency bound over the most hops that a Class A stream crosses, taking into account the largest bursts that Class C and priority 7 can send. The Robotics Profile's §3.2 works through one such case and arrives at about 48 µs per hop on a 1 Gb/s trunk (informative).
 
 ### 5.2 Choosing a Class
 
