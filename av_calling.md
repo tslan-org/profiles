@@ -2,7 +2,7 @@
 
 This profile is for calls between two computers on the same network, with sound and pictures or with sound alone. It specifies the streams of a call, how the two sides keep sound and pictures in step, and a protocol for finding who can be called, ringing them, and ending the call.
 
-Version: 0.1-draft
+Version: 1.0-draft
 
 ---
 
