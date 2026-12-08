@@ -15,7 +15,7 @@ This profile specifies what the two sides add to their ordinary streams:
 - **Streams:** a sound stream and a picture stream in each direction, apart from the streams that the computer uses for other purposes (§2).
 - **Timing:** presentation times taken at capture, and how a receiver lines up sound and pictures (§2.4).
 - **A vendor-unique protocol:** IEEE 1722.1 AECP messages that say who can be called, ring a callee, exchange the streams of each side, and end the call (§3).
-- **Procedure:** the order of a call, its timers, what protects a person from being seen or heard before they answer, calls with sound alone, and calls that are answered without a person (§4).
+- **Procedure:** the order of a call, its timers, what protects a person from being seen or heard before they answer, calls with sound alone, calls that are answered without a person, and calls in which the callee sees and hears the caller before answering (§4).
 
 How an application shows a call, how it chooses a camera or a microphone, and how it codes pictures are out of scope.
 
@@ -42,9 +42,9 @@ The following notes apply to this draft:
 - **Protocol identifier.** The identifier of §3.1, sub-protocol `0x009`, is new. Existing implementations use `0x0CA` and have to change, and versions before and after the change cannot call each other. The identifier also has to be entered in the registry.
 - **Pictures in existing implementations.** §2.3 requires the Basic Video Profile in full. Existing call implementations do not meet it yet: some offer H.264 alone on their picture output, or MJPEG without 720p, and they send H.264 in the Main or High profile, including a camera's own stream passed through unchanged.
 - **Sound format.** §2.2 follows the Basic Audio Profile: 24-bit samples in 32-bit integers. Existing implementations list a `bit_depth` of 32 first, and so send that today.
-- **Version 3.** The fields for calls with sound alone (§4.4), for calls answered without a person (§4.5) and for Class A (§4.6) are proposals. No implementation sends them yet.
+- **Protocol version 3.** The fields for calls with sound alone (§4.4), for calls answered without a person (§4.5) and for Class A (§4.6), and the message and flags of call preview (§4.8), are proposals. No implementation sends them yet.
 - **Security.** AECP has no authentication: a caller's controller entity ID and name are whatever its messages say. A list of permitted callers is therefore advisory only. Streams are not encrypted, so anyone with a controller on the network can bind to a call's streams.
-- **Not specified in this version:** changing between sound alone and pictures during a call, echo cancellation, calls among more than two, and screen sharing.
+- **Not specified in this draft:** changing between sound alone and pictures during a call, echo cancellation, calls among more than two, and screen sharing.
 
 ---
 
@@ -131,7 +131,7 @@ After `protocol_id`, every command and every response starts with the same field
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
 | 0 | 2 | `u` (bit 15), `message_type` (bits 14–0) | `u` is 0; `message_type` takes the values below |
-| 2 | 2 | `version` | The version of the sender: 2, or 3 with the proposed fields of §4.4 to §4.6 |
+| 2 | 2 | `protocol_version` | The protocol version of the sender: 2, or 3 with the proposals of §4.4 to §4.6 and §4.8 |
 | 4 | 8 | `call_id` | A random number that the caller chooses for the call; 0 in CALL_PROBE |
 
 | `message_type` | Name | From | To | Section |
@@ -145,12 +145,13 @@ After `protocol_id`, every command and every response starts with the same field
 | `0x0007` | CALL_CANCEL | Caller, or either side | The other side | §3.7 |
 | `0x0008` | CALL_HANG_UP | Either side | The other side | §3.7 |
 | `0x0009` | CALL_ALIVE | Each side | The other side | §3.7 |
+| `0x000A` | CALL_PREVIEW (protocol version 3) | Callee's application | Caller | §4.8 |
 
 A response repeats the command's `message_type` and `call_id`, and carries the version of the side that sends the response.
 
-**Versions.** Version 1 has the messages above without the streams of §3.6. Version 2 adds those streams. Version 3 adds the fields of §4.4 to §4.6. A receiver accepts any version from 1, and ignores fields after those it knows, so a later version only adds fields at the end of a message. A version of 0 is invalid. Version 1 carries no streams, so a call with a version 1 peer has no sound or pictures from it.
+**Versions.** The `protocol_version` field is the version of the protocol. It counts changes to the messages, and is separate from the version of this profile, which is given under the title. Version 1 has the messages above without the streams of §3.6. Version 2 adds those streams. Version 3 adds the fields of §4.4 to §4.6, and CALL_PREVIEW and its flags (§4.8). A receiver accepts any version from 1, and ignores fields after those it knows, so a later version only adds fields at the end of a message. A version of 0 is invalid. Version 1 carries no streams, so a call with a protocol version 1 peer has no sound or pictures from it.
 
-**Status.** A response's `status` takes the values of IEEE 1722.1-2021 Table 7-141, under the same names. The values used are: SUCCESS; NOT_IMPLEMENTED when the receiver takes no calls or does not know the `message_type`; BAD_ARGUMENTS when a field is short or out of range, or the version is 0; and NO_RESOURCES when the receiver has been rung too often (§4.3). A response with a status other than SUCCESS carries only the common fields, except that a BAD_ARGUMENTS response to a command whose common fields cannot be read repeats the command's payload unchanged.
+**Status.** A response's `status` takes the values of IEEE 1722.1-2021 Table 7-141, under the same names. The values used are: SUCCESS; NOT_IMPLEMENTED when the receiver takes no calls or does not know the `message_type`; BAD_ARGUMENTS when a field is short or out of range, or the version is 0; NO_RESOURCES when the receiver has been rung too often (§4.3); and NOT_SUPPORTED when a caller is asked for a preview that it does not permit (§4.8). A response with a status other than SUCCESS carries only the common fields, except that a BAD_ARGUMENTS response to a command whose common fields cannot be read repeats the command's payload unchanged.
 
 **Timing.** A side that receives no response to a command within 0.5 s sends the command again, up to three times in all.
 
@@ -171,7 +172,7 @@ CALL_PROBE asks an entity whether it takes calls. The command carries only the c
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 12 | 1 | `flags` | Bit 0 TAKES_CALLS: the computer takes calls. Bit 1 APP_OPEN: its call application is running, so a ring is shown at once. Bit 2 PICTURES (version 3): it can send or show pictures in a call. Bit 3 AUTO_ANSWER (version 3): it answers calls without a person (§4.5). Bit 4 CLASS_A (version 3): it can send and receive its call streams in Class A (§4.6). Other bits are zero |
+| 12 | 1 | `flags` | Bit 0 TAKES_CALLS: the computer takes calls. Bit 1 APP_OPEN: its call application is running, so a ring is shown at once. Bit 2 PICTURES (protocol version 3): it can send or show pictures in a call. Bit 3 AUTO_ANSWER (protocol version 3): it answers calls without a person (§4.5). Bit 4 CLASS_A (protocol version 3): it can send and receive its call streams in Class A (§4.6). Bit 5 PREVIEW (protocol version 3): it supports call preview (§4.8). Other bits are zero |
 | 13 | 1 + *n* | `name` | The name that the computer shows to callers |
 
 An entity that takes no calls answers NOT_IMPLEMENTED to every message of this protocol. A caller also treats an entity that has not answered after three tries as one that takes no calls. An entity whose own name is not a valid name (§3.2) answers with an empty name.
@@ -184,7 +185,7 @@ CALL_RING starts a call. The caller sends it to the callee's call entity, with a
 |--------|--------|-------|-------|
 | 12 | 1 + *n* | `name` | The caller's name |
 
-From version 3, a `ring_flags` octet follows the name (§4.4).
+From protocol version 3, a `ring_flags` octet follows the name (§4.4, §4.8).
 
 The response carries only the common fields. SUCCESS means that the call entity has taken the ring, not that a person has seen it; the callee's application reports that with CALL_RINGING. A call entity that receives CALL_RING again from the same controller with the same `call_id` within 30 s answers SUCCESS and does not ring again, so a CALL_RING that is sent again because its response was lost does no harm.
 
@@ -203,13 +204,13 @@ A side's streams follow the common fields:
 | 30 | 2 | `sound_output_index` | The index of the sound STREAM_OUTPUT, or `0xFFFF` if there is none |
 | 32 | 8 | `sound_format` | The current stream format of that output, or 0 |
 
-From version 3, a `stream_classes` octet follows these fields (§4.6), and in CALL_ACCEPT an `accept_flags` octet follows that (§4.5).
+From protocol version 3, a `stream_classes` octet follows these fields (§4.6), and in CALL_ACCEPT an `accept_flags` octet follows that (§4.5).
 
 Each side thus learns the other's outputs and their formats without enumerating the other's entity, and the caller's streams reach the callee before the callee accepts.
 
 ### 3.7 Ending and Keeping a Call
 
-- **CALL_DECLINE.** The callee refuses the call. From version 3, a `reason` octet follows the common fields in CALL_DECLINE and in CALL_HANG_UP: 0 for no reason given, and 1, NO_MATCHING_FORMAT, where the two ends cannot match a stream's format even in Class B (§4.6).
+- **CALL_DECLINE.** The callee refuses the call. From protocol version 3, a `reason` octet follows the common fields in CALL_DECLINE and in CALL_HANG_UP: 0 for no reason given, and 1, NO_MATCHING_FORMAT, where the two ends cannot match a stream's format even in Class B (§4.6).
 - **CALL_BUSY.** The callee's application is in another call. A call entity that refuses a ring itself answers CALL_RING with NO_RESOURCES instead (§4.3), and a caller may show both as busy.
 - **CALL_CANCEL.** The caller gives up before the call is answered. Either side also sends CALL_CANCEL in answer to a message about a call that it does not know or that has ended: a side that receives CALL_RINGING, CALL_ACCEPT or CALL_ALIVE for such a call answers SUCCESS and then sends CALL_CANCEL. Without this, a side that had ended a call in silence would keep the other side in it by answering its CALL_ALIVE.
 - **CALL_HANG_UP.** Either side ends an answered call.
@@ -247,13 +248,14 @@ The silence timer runs for the callee from the ring, and for the caller from its
 | CALL_RING | The caller ends the call as unreachable |
 | CALL_RINGING | The callee ends the call |
 | CALL_ACCEPT | The callee ends the call as lost |
+| CALL_PREVIEW | There is no preview, and the call continues to ring |
 | CALL_ALIVE, CALL_CANCEL, CALL_HANG_UP | Nothing further; the silence timer covers it |
 
 **When a response is not SUCCESS:** a caller treats NO_RESOURCES to CALL_RING as busy, and any other refusal as unavailable. A callee whose CALL_RINGING is refused ends the call. A side whose CALL_ACCEPT or CALL_ALIVE is refused treats the call as lost.
 
 ### 4.2 Binding and Privacy
 
-- A side shall send sound and pictures on its call outputs only while it has an answered call. At any other time its sound output sends silence and its picture output sends nothing, whoever has bound them. Binding alone does not protect a person, because any controller can bind any input to any output.
+- A side shall send sound and pictures on its call outputs only while it has an answered call, or, as a caller, during a preview that it permitted (§4.8). At any other time its sound output sends silence and its picture output sends nothing, whoever has bound them. Binding alone does not protect a person, because any controller can bind any input to any output.
 - A side whose call ends stops sending at once, even if the other side's inputs are still bound.
 - Each side binds only its own stream inputs, to the outputs that the other side stated. Before it binds an input, it sets the input's stream format to the format stated for that output. Neither side's controller changes the other side's entity.
 - A talker starts sending a call stream only when it registers a Listener Ready for it (AVB Core Profile, §4.2). A bridge discards the frames of an SR class toward a port that has no reservation, so frames sent earlier would be lost (informative).
@@ -273,18 +275,18 @@ A call entity protects its computer and the person from being rung without end. 
 
 A caller is known only by the `controller_entity_id` in its messages, which a sender can choose freely. The limit of one new ring a second from all callers together is therefore the one that cannot be evaded (informative).
 
-### 4.4 Calls with Sound Alone (version 3, proposed)
+### 4.4 Calls with Sound Alone (protocol version 3, proposed)
 
 A call may carry sound alone, because a side has no camera or display, or because a person chooses it.
 
 - A computer that can send or show pictures in a call sets PICTURES in its CALL_PROBE response (§3.4). A computer that does not set it takes calls with sound alone.
-- A caller that wants sound alone sets AUDIO_ONLY, bit 0 of the `ring_flags` octet that follows the name in CALL_RING. Other bits are zero.
+- A caller that wants sound alone sets AUDIO_ONLY, bit 0 of the `ring_flags` octet that follows the name in CALL_RING. Bit 1 is PREVIEW_OK (§4.8). Other bits are zero.
 - In a call with sound alone, neither side states a picture output, neither binds a picture input, and neither turns its camera on. Each side shows a call with sound alone, and not that the other side's camera is off (§2.5).
 - A callee may answer a call with pictures as a call with sound alone: it states no picture output in CALL_ACCEPT and does not bind the caller's picture output.
 
-Pictures travel only toward a side that has bound them. A callee of an earlier version, which ignores AUDIO_ONLY, may state a picture output, but the caller does not bind it, so no pictures are sent (informative).
+Pictures travel only toward a side that has bound them. A callee of an earlier protocol version, which ignores AUDIO_ONLY, may state a picture output, but the caller does not bind it, so no pictures are sent (informative).
 
-### 4.5 Auto-Answer (version 3, proposed)
+### 4.5 Auto-Answer (protocol version 3, proposed)
 
 A callee may answer calls without a person, as an intercom or a room unit does. This is a setting of the callee, chosen by its owner, and off unless the owner turns it on.
 
@@ -297,9 +299,9 @@ Whom a callee answers without a person, whether such a call includes its picture
 
 An endpoint that has no separate call application may let its call entity do the application's part as well, with the call entity's entity ID as both the target of CALL_RING and the controller of its later messages.
 
-### 4.6 Matching Formats and Classes (version 3, proposed)
+### 4.6 Matching Formats and Classes (protocol version 3, proposed)
 
-A stream can run only if its talker and its listener use the same stream format and the same SR class. A version 2 callee states its own output's format, and each side sets its input to the format stated (§4.2), without the checks of this section (informative).
+A stream can run only if its talker and its listener use the same stream format and the same SR class. A protocol version 2 callee states its own output's format, and each side sets its input to the format stated (§4.2), without the checks of this section (informative).
 
 - A side shall bind an input only to an output whose stated format and class that input accepts.
 - An AAF stream format shows its class by its samples per frame: 6 for Class A and 12 for Class B at 48 kHz. A CVF stream format does not show its class, so the class is stated separately.
@@ -314,6 +316,8 @@ A stream can run only if its talker and its listener use the same stream format 
 - A caller that finds, in CALL_ACCEPT, a stream stated in another format or class than its own changes its own output for that stream to the format and class in CALL_ACCEPT, and does so before it answers CALL_ACCEPT, because the format of an output cannot be changed once it is running. A callee that stated a stream in another format or class than the caller's binds that input only after the caller has answered CALL_ACCEPT with SUCCESS. Each side binds its input in the format agreed.
 - The call fails only if the two ends cannot match a stream even in Class B. The callee then sends CALL_DECLINE with the `reason` NO_MATCHING_FORMAT (§3.7), or the caller sends CALL_HANG_UP with that `reason`, and each side shows that the call could not be made, and not that it was declined.
 
+**After a call preview.** A call that was previewed is answered as §4.8 specifies: the caller's outputs are already running, so the caller does not change them, and the callee's outputs may differ from them in format and class.
+
 ### 4.7 Finding Who Takes Calls
 
 ADP has no field in which an entity could say that it takes calls, so a caller asks each likely entity with CALL_PROBE. The following rules keep that cheap:
@@ -324,6 +328,38 @@ ADP has no field in which an entity could say that it takes calls, so a caller a
 - While a caller shows that list, it may probe again from time to time, so that names and flags are current, and it removes an entity that ADP shows as departed or that has stopped answering.
 
 Other entities set VENDOR_UNIQUE_SUPPORTED as well, so the capability narrows the entities to probe but does not pick out call entities. A probe to an entity that takes no calls costs one exchange (informative).
+
+### 4.8 Call Preview (protocol version 3, proposed)
+
+In a call preview, the callee sees and hears the caller before it answers, and sends nothing back until it does. A person can thus see who is at the door or at the desk before deciding to answer. Only the caller is seen and heard early, so a preview needs the caller's permission and is shown to the caller throughout.
+
+**Permission and request.**
+
+- An endpoint that supports call preview, as a caller and as a callee, sets PREVIEW in its CALL_PROBE response (§3.4).
+- A caller that permits a preview of a call sets PREVIEW_OK, bit 1 of the `ring_flags` octet in CALL_RING (§4.4). A callee shall not ask for a preview of a call whose ring did not set it.
+- The callee's application asks for the preview with CALL_PREVIEW. It sends CALL_PREVIEW after the caller has answered CALL_RINGING, so that it has the caller's streams, and before it sends CALL_ACCEPT. It does not send CALL_ACCEPT while a CALL_PREVIEW is unanswered. The command and its response carry only the common fields.
+- A caller that set PREVIEW_OK, and still permits the preview, answers SUCCESS. A caller that did not set it answers NOT_SUPPORTED, and so does a caller that can no longer permit a preview, because the person has withdrawn the permission while the call rang or because its camera or microphone does not start. A caller of an earlier protocol version answers NOT_IMPLEMENTED. In each of these cases there is no preview and the call continues to ring.
+- A caller that receives CALL_PREVIEW again for the same call answers as before. Once the call is answered, it answers SUCCESS and changes nothing. A caller that receives CALL_PREVIEW for a call that it does not know, or that has ended, answers NOT_SUPPORTED and then sends CALL_CANCEL.
+
+**During the preview.**
+
+- The preview lasts from the caller's SUCCESS until the call is answered or ends.
+- After the caller's SUCCESS, the callee binds its inputs to the caller's outputs, in the formats and classes that the caller stated (§4.2, §4.6). It asks for a preview only if its inputs accept them, and binds no input that does not.
+- The caller sends sound and pictures on its call outputs as in an answered call. It may mute its microphone or turn its camera off as in a call (§2.5). In a call with sound alone (§4.4), the preview carries sound alone.
+- The caller shall show a clear indication, for as long as the preview lasts, that the other side can already see and hear it, or hear it in a call with sound alone. It shows the indication before it answers SUCCESS, and sends silence and no pictures until it has answered. Its streams reach the callee once the callee has bound them (§4.2).
+- The callee sends no sound or pictures on its call outputs, as before any answered call (§4.2). The caller binds none of its inputs, since the callee has stated no streams yet.
+- The timers of §4.1 run as for any call that rings, so a preview that is not answered ends with the unanswered timer, 30 s after the caller received CALL_RINGING. A preview that is asked for late in the ring lasts only for what is left of that time (informative).
+
+**Answering and ending.**
+
+- When the person answers, the callee sends CALL_ACCEPT with its streams, and keeps the inputs that it bound for the preview.
+- The callee states each of its outputs in the caller's format and class if it can send in them. Otherwise it states that output in Class B, in the format that every call endpoint shares (§4.6).
+- The caller's outputs are running, so their formats and classes do not change. The caller binds its inputs in the formats and classes that the callee stated, and removes the indication. After a preview, the two directions of a call may therefore differ in format and class, which §4.6 does not otherwise allow.
+- If the call is declined or cancelled, or ends on a timer, the caller stops sending at once and the callee unbinds its inputs (§4.2).
+
+Whether a caller permits previews, and which callers a callee previews, are settings of each application, and this profile does not specify them. A callee may preview some callers, answer others without a person (§4.5), and ring for the rest. A call that is answered without a person has no preview.
+
+A preview plays a caller's sound, and shows its pictures, where the callee is, before anyone there has agreed to the call. A caller's identity is not authenticated (§1.3), so a callee should preview only callers that its owner has chosen, and with that setting off until the owner turns it on. The limits on ringing (§4.3) apply to previewed calls as to any other (informative).
 
 ---
 
@@ -340,18 +376,18 @@ Other entities set VENDOR_UNIQUE_SUPPORTED as well, so the capability narrows th
 | CALL-06 | Plays sound and shows pictures the same time after their capture | §2.4 |
 | CALL-07 | Delays its pictures' presentation times by any amount by which it cannot stamp its sound back to capture | §2.4 |
 | CALL-08 | Sends silence while muted, and stops sending pictures, keeping the binding, while its camera is off | §2.5 |
-| CALL-09 | Starts every message with the common fields, accepts any version from 1, and ignores fields it does not know | §3.2 |
+| CALL-09 | Starts every message with the common fields, accepts any protocol version from 1, and ignores fields it does not know | §3.2 |
 | CALL-10 | Sends a command again after 0.5 s without a response, up to three times in all | §3.2 |
 | CALL-11 | Sends its streams in its response to CALL_RINGING as a caller, and in CALL_ACCEPT as a callee | §3.6 |
 | CALL-12 | Addresses CALL_PROBE and CALL_RING to the call entity, and later commands to the other side's controller | §3.3 |
 | CALL-13 | Sends CALL_ALIVE every 2 s while a call rings and while it lasts, and ends a call after 10 s of silence | §3.7, §4.1 |
 | CALL-14 | Keeps the timers of a call, and ends the call as they specify | §4.1 |
-| CALL-15 | Sends sound and pictures on its call outputs only while it has an answered call, whoever has bound them, and stops at once when the call ends | §4.2 |
+| CALL-15 | Sends sound and pictures on its call outputs only while it has an answered call, or as a caller during a preview that it permitted, whoever has bound them, and stops at once when the call ends | §4.2, §4.8 |
 | CALL-16 | Answers CALL_RINGING, CALL_ACCEPT or CALL_ALIVE for a call it does not have with SUCCESS, then sends CALL_CANCEL | §3.7 |
 | CALL-17 | Binds only its own inputs, in the formats that the other side stated or that §4.6 agreed, and unbinds them when the call ends for any reason | §4.2 |
-| CALL-18 | In a call with sound alone, states and binds no picture stream (version 3) | §4.4 |
-| CALL-19 | Makes an auto-answered call known where it is for as long as it lasts, and sets AUTO_ANSWERED (version 3) | §4.5 |
-| CALL-20 | As callee, uses the caller's format and class for its own outputs, stream for stream, or falls back to Class B; binds an input only to an output whose stated format and class the input accepts; and ends the call with NO_MATCHING_FORMAT only where they cannot match even there (version 3) | §4.6 |
+| CALL-18 | In a call with sound alone, states and binds no picture stream (protocol version 3) | §4.4 |
+| CALL-19 | Makes an auto-answered call known where it is for as long as it lasts, and sets AUTO_ANSWERED (protocol version 3) | §4.5 |
+| CALL-20 | As callee, uses the caller's format and class for its own outputs, stream for stream, or falls back to Class B; binds an input only to an output whose stated format and class the input accepts; and ends the call with NO_MATCHING_FORMAT only where they cannot match even there (protocol version 3) | §4.6 |
 | CALL-21 | Probes only entities that set VENDOR_UNIQUE_SUPPORTED: at most once when each appears or changes, and otherwise only while its list of people to call is shown | §4.7 |
 | | **Call entity** | |
 | CALL-22 | Sets the VENDOR_UNIQUE_SUPPORTED entity capability in ADP | §4.7 |
@@ -359,3 +395,9 @@ Other entities set VENDOR_UNIQUE_SUPPORTED as well, so the capability narrows th
 | CALL-24 | Answers CALL_RING, and starts the call application if it is not running | §3.3, §3.5 |
 | CALL-25 | Answers a repeated CALL_RING within 30 s with SUCCESS, without ringing again | §3.5, §4.3 |
 | CALL-26 | Limits new rings to one from each controller every 2 s and one a second in all, and answers NO_RESOURCES beyond the limits | §4.3 |
+| | **Call endpoint that supports call preview (protocol version 3)** | |
+| CALL-27 | Sets PREVIEW in its CALL_PROBE response | §4.8 |
+| CALL-28 | As callee, sends CALL_PREVIEW only for a call whose ring set PREVIEW_OK, after it has the caller's streams and before CALL_ACCEPT | §4.8 |
+| CALL-29 | As caller, answers CALL_PREVIEW with SUCCESS only if its ring set PREVIEW_OK and it still permits the preview, and with NOT_SUPPORTED otherwise | §4.8 |
+| CALL-30 | As caller, shows for as long as a preview lasts that the other side can already see and hear it, starting before it answers CALL_PREVIEW with SUCCESS | §4.8 |
+| CALL-31 | As callee, sends no sound or pictures on its call outputs during a preview, and keeps its bound inputs when it answers | §4.8 |
