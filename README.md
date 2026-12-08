@@ -33,7 +33,7 @@ The other profiles build on AVB Core, and require their devices to meet it.
 | Profile | Version | Subject |
 |---------|---------|---------|
 | [Voice Assistant](voice_assistant.md) | 1.0-draft | Audio endpoints that hold spoken conversations with a voice assistant on the network |
-| [AV Calling](av_calling.md) | 0.1-draft | Calls between two computers on the same network, with sound and pictures or with sound alone |
+| [AV Calling](av_calling.md) | 1.0-draft | Calls between two computers on the same network, with sound and pictures or with sound alone |
 
 ## Robotics
 
