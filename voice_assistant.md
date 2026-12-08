@@ -26,13 +26,13 @@ How the assistant recognizes speech, how it decides when to talk, and what it sa
 
 Other controllers may enumerate a voice endpoint and set its controls, as they would for any other entity.
 
-### 1.2 Relation to Other Profiles and Milan
+### 1.2 Relation to Other Profiles
 
 All requirements of the Basic Audio Profile apply to the streams of a voice endpoint. The AVB Lite Profile and the AVB Wireless Profile also apply to an endpoint that uses them (§6).
 
 The vendor-unique messages of §4 follow the pattern of the AVB Lite status query (AVB Lite Profile, §2.4) and the AVB Wireless status query (AVB Wireless Profile, §5), and use the same MA-S.
 
-An entity may conform to both Milan and this profile. This profile adds a stream format, a vendor-unique protocol and controls of standard types, which a Milan controller either ignores or displays like any other, and it changes nothing that Milan requires.
+This profile adds a stream format, a vendor-unique protocol and controls of standard types. A controller that does not know them either ignores them or displays them like any other, and they change nothing that other AVB specifications require of an entity.
 
 ### 1.3 Draft Notes (informative)
 

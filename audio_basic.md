@@ -32,7 +32,7 @@ To support Class B, a talker must be able to send, and a listener to receive, a 
 
 Because every device supports Class B, any talker and any listener share at least one SR class.
 
-Class A offers lower latency: IEEE 802.1BA allows a Class A stream 2 ms across seven hops, against 50 ms for Class B. Milan requires Class A but not Class B, so a device that supports only Class B can connect only to those Milan devices that also support Class B (informative).
+Class A offers lower latency: IEEE 802.1BA allows a Class A stream 2 ms across seven hops, against 50 ms for Class B. Some devices support Class A but not Class B, and a device that supports only Class B cannot connect to them (informative).
 
 ---
 

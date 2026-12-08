@@ -27,13 +27,13 @@ How an application shows a call, how it chooses a camera or a microphone, and ho
 
 A call has two sides. Calls among more than two are not specified.
 
-### 1.2 Relation to Other Profiles and Milan
+### 1.2 Relation to Other Profiles
 
 The sound streams of a call meet the Basic Audio Profile, and the picture streams meet the Basic Video Profile, with the choices of §2. The AVB Core Profile applies to a call endpoint, and its rule that a talker starts sending when it registers a Listener Ready (AVB Core Profile, §4.2) is what a call relies on to start its streams. The AVB Lite Profile and the AVB Wireless Profile apply to a call endpoint that uses them.
 
 The vendor-unique messages of §3 follow the pattern of the Voice Assistant protocol (Voice Assistant Profile, §4) and use the same MA-S.
 
-An entity may conform to both Milan and this profile. This profile adds stream outputs and inputs of standard formats and a vendor-unique protocol, which a Milan controller either ignores or displays like any other, and it changes nothing that Milan requires.
+This profile adds stream outputs and inputs of standard formats and a vendor-unique protocol. A controller that does not know them either ignores them or displays them like any other, and they change nothing that other AVB specifications require of an entity.
 
 ### 1.3 Draft Notes (informative)
 

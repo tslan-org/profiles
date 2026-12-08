@@ -17,7 +17,7 @@ This profile covers a single 802.11 infrastructure hop: one access point that is
 
 Mode B and unicast translation are interim measures. When a platform exposes the standard carriers (IEEE 802.1AS-2020 §12 over FTM or TM, and IEEE 802.11aa GCR/DMS for group delivery), implementations should migrate to them. The wire formats are chosen so that migration changes the carrier but not the payload.
 
-Class B is the wireless hop's primary class: formats sized for Class B use half as many frames as formats sized for Class A (§4). IEEE 802.1BA excludes Class A over 802.11 media, whose latency cannot meet Class A's 2 ms bound. This profile nevertheless admits Class A as an exception, on an access point that can carry it and only if a controller allows it, so that talkers that send only Class A (as Milan requires, and as most Milan devices do) can reach stations (§4).
+Class B is the wireless hop's primary class: formats sized for Class B use half as many frames as formats sized for Class A (§4). IEEE 802.1BA excludes Class A over 802.11 media, whose latency cannot meet Class A's 2 ms bound. This profile nevertheless admits Class A as an exception, on an access point that can carry it and only if a controller allows it, so that talkers that send only Class A can reach stations (§4).
 
 ---
 
@@ -140,7 +140,7 @@ Stream data frames on the WLAN shall be individually addressed in both direction
 For streams flowing from the wired side to the wireless side, the bridge shall re-address each stream frame from its advertised (group) destination address to the individual address of the listening station:
 
 1. The mapping is derived entirely from SRP state that the bridge already holds. The Talker Advertise maps `stream_id` to the advertised destination address, and the Listener Ready received on the wireless port maps `stream_id` to the declaring station's MAC address, which is taken from the MRPDU source address because the Listener attribute itself carries only a StreamID. IEEE 802.1Q 35.2.2.8.3 guarantees one stream per destination address, so the advertised DA is a valid lookup key at forwarding time.
-2. SRP and ATDECC state on the wired side is not modified. Upstream devices continue to see the advertised MAAP destination address, and Milan's (Stream ID, Stream Destination MAC Address, Stream VLAN ID) triple continues to contain it.
+2. SRP and ATDECC state on the wired side is not modified. Upstream devices continue to see the advertised MAAP destination address, together with the stream's ID and VLAN ID.
 3. Multiple wireless listeners on one stream each receive their own unicast copy, up to a fan-out limit defined by the bridge. Beyond that limit, the bridge shall not switch to group addressing on the wireless port, because doing so would reduce delivery to every listener below a single stream's rate. Additional listeners are simply not served, and the condition should be made observable (§5).
 4. A group addressed stream frame with no resolved listener mapping may be forwarded unchanged as a compatibility fallback.
 
@@ -173,7 +173,7 @@ The access point learns which station runs an entity from the source address of 
 
 ### 3.6 Stream Class
 
-Class B is the hop's primary class (§4), so a station listener requests it: the listener sets CLASS_B (IEEE 1722.1-2021 Table 8-4) in each CONNECT_TX command it sends, which is the command Milan calls PROBE_TX.
+Class B is the hop's primary class (§4), so a station listener requests it: the listener sets CLASS_B (IEEE 1722.1-2021 Table 8-4) in each CONNECT_TX command it sends.
 
 A talker that keeps ACMP connection state, as IEEE 1722.1 Clause 8 specifies, sends each stream in one class at a time, and its listeners determine that class:
 
@@ -181,9 +181,9 @@ A talker that keeps ACMP connection state, as IEEE 1722.1 Clause 8 specifies, se
 2. While another listener is connected, a command requesting the other class leaves the stream's class unchanged: the talker answers SUCCESS and indicates the stream's current class in the response's CLASS_B flag, and the listener reserves the stream in that class.
 3. A talker does not refuse a command because of the class it requests.
 
-A Milan talker keeps no listener state and does not use CLASS_B (Milan v1.3 §5.5.2.7, Table 5.25). It sends its streams in Class A, so they reach stations only under the conditions in which §4 admits Class A.
+Some talkers keep no listener state and do not use CLASS_B. Such a talker sends its streams in Class A, so they reach stations only under the conditions in which §4 admits Class A.
 
-Setting CLASS_B departs from Milan, whose senders set it to 0 (Table 5.25). Milan entities do not use the flag, so the departure changes nothing for them. This profile departs from Milan only in ways that leave Milan entities working as Milan specifies, so an entity may conform to both.
+A talker that does not use CLASS_B ignores the flag, so a listener that sets it changes nothing for that talker.
 
 ### 3.7 Encapsulation on the Air
 
@@ -212,13 +212,13 @@ If a stream's first listener station would not fit, the access point declares Ta
 
 **MRP on the wireless port.** Every MRPDU costs airtime, and the access point sends each station its own copy. On its wireless port, the access point may therefore set its `leavealltimer` to a value between 30 s and 60 s, where the AVB Core Profile gives 10 s to 15 s for other ports (AVB Core Profile, §3.1), and it need not send LeaveAll while no station is associated. The other MRP timers are as the AVB Core Profile specifies.
 
-As any bridge does, the access point adds the portTcMaxLatency of its wireless port to the Accumulated Latency of a Talker Advertise (IEEE 802.1Q 35.2.2.8.6). On that port, portTcMaxLatency includes the hop's queuing, contention for the medium and retransmissions, as measured by the access point or configured on it, for each class that it admits. A Class A stream across the hop plays out on time only if its talker's max transit time covers the latency that the stream accumulates, including the hop's latency, so controllers raise the max transit time to that value, as Milan talkers allow them to (informative).
+As any bridge does, the access point adds the portTcMaxLatency of its wireless port to the Accumulated Latency of a Talker Advertise (IEEE 802.1Q 35.2.2.8.6). On that port, portTcMaxLatency includes the hop's queuing, contention for the medium and retransmissions, as measured by the access point or configured on it, for each class that it admits. A Class A stream across the hop plays out on time only if its talker's max transit time covers the latency that the stream accumulates, including the hop's latency, so controllers raise the max transit time to that value, where the talker allows it (informative).
 
-Over 802.11, every frame costs airtime, whatever its size, to contend for the medium and to be acknowledged, so a stream's frame rate matters more than its byte count. Formats sized for Class B send one frame per Class B interval, 4000 frames a second: AAF with 12 samples per frame at 48 kHz, 24 at 96 kHz, and 48 at 192 kHz, provided that each frame fits in one Ethernet frame (at 192 kHz, up to 7 channels of 32-bit samples). Stations and talkers that serve a wireless hop shall offer these formats, with 2 channels as well as with their full channel count, in addition to any other formats, and talkers sending toward a wireless hop should use them. A stereo stream uses a quarter of the bytes of an 8-channel stream at the same frame rate, which leaves room on a busy hop. Milan's formats send one frame per Class A interval, 8000 frames a second, with 6 samples per frame at 48 kHz. Carried in Class B, as two frames per interval, they use twice as many frames on the hop as formats sized for Class B.
+Over 802.11, every frame costs airtime, whatever its size, to contend for the medium and to be acknowledged, so a stream's frame rate matters more than its byte count. Formats sized for Class B send one frame per Class B interval, 4000 frames a second: AAF with 12 samples per frame at 48 kHz, 24 at 96 kHz, and 48 at 192 kHz, provided that each frame fits in one Ethernet frame (at 192 kHz, up to 7 channels of 32-bit samples). Stations and talkers that serve a wireless hop shall offer these formats, with 2 channels as well as with their full channel count, in addition to any other formats, and talkers sending toward a wireless hop should use them. A stereo stream uses a quarter of the bytes of an 8-channel stream at the same frame rate, which leaves room on a busy hop. Formats sized for Class A send one frame per Class A interval, 8000 frames a second, with 6 samples per frame at 48 kHz. Carried in Class B, as two frames per interval, they use twice as many frames on the hop as formats sized for Class B.
 
 Note that the deliverable unicast rate limits the practical number of streams. An access point that delivers roughly 8000 individually addressed frames a second has a frame budget of 6000. That budget holds one Class B stream of 4000 frames a second, or its fan-out equivalent, but is too small for any Class A stream, and the fan-out limit of §3.2 should be set accordingly.
 
-**Caution (informative).** A Milan format carried in Class B has a MaxIntervalFrames of 2, a value that a Milan network otherwise never carries, because Milan sends its formats in Class A at one frame per interval. IEEE 802.1Q clause 34 and Milan Table 4.4 count each frame's overhead (header and tag, FCS, preamble and inter-frame gap) once per frame, that is, MaxIntervalFrames times per interval. One wired bridge tested with this profile counted the overhead once per interval instead, reserved too little bandwidth, and passed 7380 of such a stream's 8000 frames a second, while passing every frame of a 12-sample stream. Admission and shaping, including the access point's, are best tested at a MaxIntervalFrames above 1 as well as at 1. Talkers that use formats sized for Class B avoid this case.
+**Caution (informative).** A format sized for Class A that is carried in Class B has a MaxIntervalFrames of 2, a value that many networks never carry, because they send such formats in Class A at one frame per interval. IEEE 802.1Q clause 34 counts each frame's overhead (header and tag, FCS, preamble and inter-frame gap) once per frame, that is, MaxIntervalFrames times per interval. One wired bridge tested with this profile counted the overhead once per interval instead, reserved too little bandwidth, and passed 7380 of such a stream's 8000 frames a second, while passing every frame of a 12-sample stream. Admission and shaping, including the access point's, are best tested at a MaxIntervalFrames above 1 as well as at 1. Talkers that use formats sized for Class B avoid this case.
 
 ---
 
@@ -314,7 +314,7 @@ The response carries the interface's configuration after the command has been ap
 | WL-20 | AP may use a `leavealltimer` of 30 s to 60 s on its wireless port, and sends no LeaveAll while no station is associated (optional) | §4 |
 | WL-21 | AP also sends each ACMP frame, individually addressed, to the station running the entity that the frame is for | §3.5 |
 | WL-22 | Station accepts ACMP addressed to its own address, and answers a repeated command only once | §3.5 |
-| WL-23 | Station listener sets CLASS_B in its CONNECT_TX (PROBE_TX) commands | §3.6 |
+| WL-23 | Station listener sets CLASS_B in its CONNECT_TX commands | §3.6 |
 | WL-24 | Talker keeping ACMP state takes a stream's class from its listeners, answers a request for the other class with the current class, and never refuses a command because of its class | §3.6 |
 | WL-25 | One stream frame per MSDU on the air, combined only by A-MSDU or A-MPDU; other encapsulations used only toward a peer that has indicated support | §3.7 |
 | WL-26 | AP transmits stream frames toward stations at UP 5 (recommended) | §3.8 |
