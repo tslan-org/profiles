@@ -2,6 +2,8 @@
 
 This tsLAN profile specifies the basic requirements for audio streaming compatibility.
 
+Talkers and listeners of this profile must also meet the AVB Core Profile, which specifies how they synchronize, reserve bandwidth and connect their streams.
+
 Version: 1.1-draft
 
 ---

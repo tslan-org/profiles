@@ -10,6 +10,8 @@ Version: 1.0-draft
 
 AVB Lite gives AVB endpoints a working, if degraded, path on networks that have no AVB bridges. It keeps the AVB endpoint stack (AVTP streams, stream IDs, presentation time, ATDECC and MSRP declarations) and, over switches that take no part in AVB, comes as close to AVB behavior and performance as Layer 2 mechanisms allow. AVB itself remains the way to obtain AVB's guaranteed performance; AVB Lite is the path an AVB endpoint takes when it finds no AVB bridge (§2).
 
+An endpoint that supports AVB Lite is an AVB endpoint, and must meet the AVB Core Profile. While it operates in AVB Lite, the AVB Lite PTP profile (§5) takes the place of the AVB Core Profile's time synchronization, and CVU SRP (§6) takes the place of its stream reservation.
+
 When the switches do none of the work of an AVB bridge, the endpoints take on as much of that work as they can, and the rest is lost:
 
 - **Time:** an IEEE 1588 profile runs end to end, with hardware timestamps at the endpoints only. Unlike an 802.1AS bridge, no switch measures its own delay, so synchronization is looser and depends on load (§5).
