@@ -285,7 +285,7 @@ End-to-end delay measurement assumes that a message takes the same time in each 
 
 Without this correction, an endpoint at 1 Gb/s following a grandmaster at 100 Mb/s would settle with an error of 2.3 µs (L = 64), whatever lies between them. With link speeds of 100 Mb/s or more, the error stays below `4 × L / 100 Mb/s`, which is 2.6 µs.
 
-A grandmaster announces its link speed in a Grandmaster Link TLV appended to every Announce it sends:
+A grandmaster shall announce its link speed in a Grandmaster Link TLV appended to every Announce it sends:
 
 | Field | Width | Value |
 |-------|-------|-------|
@@ -297,7 +297,7 @@ A grandmaster announces its link speed in a Grandmaster Link TLV appended to eve
 
 The TLV uses the do-not-propagate type, one of the two types that IEEE 1588-2019 allows for new organization extensions (14.3.2.1). A boundary clock that does not recognize the TLV therefore does not pass on a stale link speed, and the clocks that follow that boundary clock apply no correction for a grandmaster beyond it.
 
-An endpoint following a grandmaster whose Announce messages carry the TLV shall apply the `delayAsymmetry` above, recomputing it whenever either link speed changes; if the Announce messages do not carry the TLV, the endpoint applies no correction. If a switch forwards frames cut-through from the faster link to the slower one, instead of storing them first, at most `4 × L / R_fast` remains uncorrected: 0.26 µs at 1 Gb/s.
+An endpoint following a grandmaster whose Announce messages carry the TLV shall apply the `delayAsymmetry` above, recomputing it whenever either link speed changes; if the Announce messages do not carry the TLV, the endpoint shall apply no correction. If a switch forwards frames cut-through from the faster link to the slower one, instead of storing them first, at most `4 × L / R_fast` remains uncorrected: 0.26 µs at 1 Gb/s.
 
 ### Expected sync performance
 
@@ -343,16 +343,16 @@ Endpoints shall use this exact `protocol_id` for AVB Lite CVU SRP messages and s
 
 ### Required behavior
 
-1. **Talker declaration:** A talker advertises its available streams in `cvu_srp_talker` messages sent to the Ethernet broadcast destination address `ff:ff:ff:ff:ff:ff`, VLAN-tagged in the media VLAN (see [Stream transport addressing](#stream-transport-addressing), item 5). It sends a `cvu_srp_talker` message unicast only to refuse a listener (item 10).
-2. **Listener declaration:** A listener sends `cvu_srp_listener` unicast to the source MAC address of the received talker declaration, VLAN-tagged in the media VLAN.
+1. **Talker declaration:** A talker shall advertise its available streams in `cvu_srp_talker` messages sent to the Ethernet broadcast destination address `ff:ff:ff:ff:ff:ff`, VLAN-tagged in the media VLAN (see [Stream transport addressing](#stream-transport-addressing), item 5). It shall send a `cvu_srp_talker` message unicast only to refuse a listener (item 10).
+2. **Listener declaration:** A listener shall send `cvu_srp_listener` unicast to the source MAC address of the received talker declaration, VLAN-tagged in the media VLAN.
 3. **Leave behavior:** Listener leave and talker withdrawal use the corresponding MSRP declaration semantics carried in the appropriate CVU SRP message.
 4. **Payload compatibility:** MSRP attribute contents and declaration types follow MSRP, as [Message format](#message-format) and [Declaration content](#declaration-content) set out.
-5. **Admission rule, talker:** A talker shall not start or continue a stream if doing so would take the committed egress utilization of its transmitting interface above 75%, with each unicast copy counted. It refuses the listener that would take its committed egress past that limit, with failure code 1, Insufficient bandwidth (item 10).
-6. **Admission rule, listener:** A listener shall not declare Ready for a stream if receiving it would take the streams it is Ready for, each counted by its talker's TSpec, above 75% of its link bandwidth; instead, it declares Asking Failed. Streams from several talkers converge on the switch port toward a listener, and no bridge checks that port. Links between switches are not visible to endpoints; the operator keeps the media they carry within 75% of their bandwidth (§7).
-7. **Refresh and timeout:** Talkers and listeners send, refresh, withdraw and age out declarations as [Declaration timing](#declaration-timing) sets out.
-8. **Pacing:** In each class measurement interval (125 µs for Class A, 250 µs for Class B), a talker sends no more than `MaxIntervalFrames` frames of each copy of a stream, spaced evenly rather than back to back, and interleaves the copies and streams it sends. Because the network has no shaper, it is the talker's own pacing that keeps a stream's frames from arriving at a switch in bursts.
+5. **Admission rule, talker:** A talker shall not start or continue a stream if doing so would take the committed egress utilization of its transmitting interface above 75%, with each unicast copy counted. It shall refuse the listener that would take its committed egress past that limit, with failure code 1, Insufficient bandwidth (item 10).
+6. **Admission rule, listener:** A listener shall not declare Ready for a stream if receiving it would take the streams it is Ready for, each counted by its talker's TSpec, above 75% of its link bandwidth; instead, it shall declare Asking Failed. Streams from several talkers converge on the switch port toward a listener, and no bridge checks that port. Links between switches are not visible to endpoints; the operator keeps the media they carry within 75% of their bandwidth (§7).
+7. **Refresh and timeout:** Talkers and listeners shall send, refresh, withdraw and age out declarations as [Declaration timing](#declaration-timing) sets out.
+8. **Pacing:** In each class measurement interval (125 µs for Class A, 250 µs for Class B), a talker shall send no more than `MaxIntervalFrames` frames of each copy of a stream, spaced evenly rather than back to back, and shall interleave the copies and streams it sends. Because the network has no shaper, it is the talker's own pacing that keeps a stream's frames from arriving at a switch in bursts.
 9. **Endpoint link:** An endpoint shall not advertise Energy-Efficient Ethernet (IEEE 802.3az) on its own link, and shall neither advertise nor act on PAUSE (IEEE 802.3x flow control). An endpoint controls only its own link, but this rule keeps EEE wake-up delays and pause stalls off every endpoint link, including links to an unmanaged switch.
-10. **Refusing a listener:** A talker that cannot serve a listener informs only that listener, just as an MSRP bridge changes Talker Advertise to Talker Failed only on the port toward a listener it cannot serve. The talker sends a `cvu_srp_talker` declaration of Talker Failed for the stream to the listener's MAC address, carrying a failure code from IEEE 802.1Q-2022 Table 46-15, while its broadcast declaration remains Talker Advertise for every other listener. For the listener to which it is sent, the talker's unicast declaration takes precedence over its broadcast declaration until the talker withdraws it with `Lv` or it ages out ([Declaration timing](#declaration-timing)). Once the talker can serve the listener, it withdraws the unicast declaration. The listener reports the failure code as it would report an MSRP failure.
+10. **Refusing a listener:** A talker that cannot serve a listener shall inform only that listener, just as an MSRP bridge changes Talker Advertise to Talker Failed only on the port toward a listener it cannot serve. The talker shall send a `cvu_srp_talker` declaration of Talker Failed for the stream to the listener's MAC address, carrying a failure code from IEEE 802.1Q-2022 Table 46-15, while its broadcast declaration remains Talker Advertise for every other listener. For the listener to which it is sent, the talker's unicast declaration takes precedence over its broadcast declaration until the talker withdraws it with `Lv` or it ages out ([Declaration timing](#declaration-timing)). Once the talker can serve the listener, it shall withdraw the unicast declaration. The listener shall report the failure code as it would report an MSRP failure.
 
 There is no in-network shaper or policer to catch a misbehaving talker.
 
@@ -420,13 +420,13 @@ Required behavior:
    `stream_id` is unchanged and still identifies the stream; the
    destination MAC address serves only for transport addressing.
 2. **Multiple listeners:** A talker that supports more than one listener per
-   stream sends a separate unicast copy of the stream's frames to each
+   stream shall send a separate unicast copy of the stream's frames to each
    listener, up to a talker-defined fan-out limit (minimum 1, recommended 5).
    Bandwidth admission (§6 item 5) counts each copy against the 75% egress budget.
 3. **Multicast escalation:** Beyond its unicast fan-out limit, a talker
-   escalates the stream to a multicast destination address (MAAP-allocated)
+   shall escalate the stream to a multicast destination address (MAAP-allocated)
    only if escalation is allowed on its interface (§2.4, Configuration),
-   which by default it is not. Otherwise, it refuses each further listener
+   which by default it is not. Otherwise, it shall refuse each further listener
    with failure code 2, Insufficient Bridge resources (§6 item 10). An
    escalated stream returns to unicast once its Ready listeners again fit
    within the fan-out limit. The talker's `cvu_srp_talker` declaration
@@ -442,10 +442,10 @@ Required behavior:
    Escalation should be allowed only where the media VLAN is confined, on an
    isolated segment or at a managed-switch boundary, because a non-AVB
    switch floods an escalated stream to every port in the domain.
-4. **Listener behavior:** Listeners accept stream frames sent to their own
+4. **Listener behavior:** Listeners shall accept stream frames sent to their own
    MAC address and, while the talker declares a multicast address, frames
-   sent to that address. They match streams by `stream_id`.
-5. **Address learning:** Endpoints transmit their CVU SRP declarations
+   sent to that address. They shall match streams by `stream_id`.
+5. **Address learning:** Endpoints shall transmit their CVU SRP declarations
    VLAN-tagged in the media VLAN. Otherwise, switches with independent
    (per-VLAN) MAC learning would never see a listener's source address in
    the stream VLAN, and would flood the talker's unicast stream frames to

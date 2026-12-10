@@ -47,13 +47,13 @@ The following points are open in this draft:
 
 ### 2.1 Voice Units
 
-A voice endpoint offers at least one voice unit: a pair made up of one capture STREAM_OUTPUT and one playback STREAM_INPUT. GET_VOICE_CAPABILITIES (§4.3) identifies the pair, and every message of §4 identifies its voice unit by the STREAM_OUTPUT index of the capture stream.
+A voice endpoint shall offer at least one voice unit: a pair made up of one capture STREAM_OUTPUT and one playback STREAM_INPUT. GET_VOICE_CAPABILITIES (§4.3) identifies the pair, and every message of §4 identifies its voice unit by the STREAM_OUTPUT index of the capture stream.
 
-Both streams meet the Basic Audio Profile: they use AAF at 48 kHz, always in Class B and also in Class A if the endpoint can handle it, in the 2-channel and 8-channel stream sizes that the Basic Audio Profile requires of every device.
+Both streams shall meet the Basic Audio Profile: they use AAF at 48 kHz, always in Class B and also in Class A if the endpoint can handle it, in the 2-channel and 8-channel stream sizes that the Basic Audio Profile requires of every device.
 
 ### 2.2 Capture Stream
 
-Channel 1 of the capture stream carries the voice that the assistant listens to. If the endpoint cancels echo or suppresses noise, this is the endpoint's processed voice; otherwise, it is the signal of the endpoint's microphone. The capture layout (§4.3) states what each channel carries, which is one of the following kinds:
+Channel 1 of the capture stream shall carry the voice that the assistant listens to. If the endpoint cancels echo or suppresses noise, this is the endpoint's processed voice; otherwise, it is the signal of the endpoint's microphone. The capture layout (§4.3) states what each channel carries, which shall be one of the following kinds:
 
 | Kind | Value | Carries |
 |------|-------|---------|
@@ -65,29 +65,29 @@ Channel 1 of the capture stream carries the voice that the assistant listens to.
 
 In a 2-channel stream from an endpoint with one microphone and no played copy, channel 1 carries the voice, and channel 2 is either unused or carries the same microphone before echo cancellation and noise suppression, sample-aligned with channel 1. A microphone array uses the 8-channel stream size: the voice on channel 1 (often a beam that the array forms), then any other beams, its microphones and a played channel, as its capture layout (§4.3) states.
 
-**Played channel.** An endpoint that sets PLAYED_COPY (§4.3) carries, in a played channel, every sample that it passes to its digital-to-analog converter, after everything it mixes in, so that the assistant's echo canceller has an exact reference for sound that the assistant did not send itself. The sample that the endpoint passed to its converter at the instant it captured microphone frame *f* is carried in frame *f* + `played_copy_offset` of the capture stream. The endpoint keeps this offset fixed while the stream runs and reports it, or, if it cannot keep the offset fixed, reports `0x7FFF`. COPY_BEFORE_VOLUME and COPY_EXCLUDES_LOCAL indicate what the copy leaves out.
+**Played channel.** An endpoint that sets PLAYED_COPY (§4.3) shall carry, in a played channel, every sample that it passes to its digital-to-analog converter, after everything it mixes in, so that the assistant's echo canceller has an exact reference for sound that the assistant did not send itself. The sample that the endpoint passed to its converter at the instant it captured microphone frame *f* is carried in frame *f* + `played_copy_offset` of the capture stream. The endpoint shall either keep this offset fixed while the stream runs and report it, or, if it cannot keep the offset fixed, report `0x7FFF`. COPY_BEFORE_VOLUME and COPY_EXCLUDES_LOCAL indicate what the copy leaves out.
 
-**Format.** In addition to the Basic Audio Profile's 24-bit samples in 32-bit integers, an endpoint that sets AUX (§4.3) offers AAF INT_32BIT at 48 kHz with a `bit_depth` of 32 on its capture stream, in every stream size and SR class that it offers. Only this format carries the voice activity byte (§3), so an assistant that wants the byte binds the capture stream in this format.
+**Format.** In addition to the Basic Audio Profile's 24-bit samples in 32-bit integers, an endpoint that sets AUX (§4.3) shall offer AAF INT_32BIT at 48 kHz with a `bit_depth` of 32 on its capture stream, in every stream size and SR class that it offers. Only this format carries the voice activity byte (§3), so an assistant that wants the byte binds the capture stream in this format.
 
-**Timing.** As IEEE 1722 requires, the timestamp of each AVTPDU is the capture time of the sample that it refers to, plus the stream's maximum transit time. `capture_delay_ns` (§4.3) reports any fixed delay between sound reaching the microphone and the instant that the endpoint uses as its capture time, such as the filter delay of an ADC. This lets the assistant align capture with playback to sample accuracy.
+**Timing.** As IEEE 1722 requires, the timestamp of each AVTPDU is the capture time of the sample that it refers to, plus the stream's maximum transit time. The endpoint shall report in `capture_delay_ns` (§4.3) any fixed delay between sound reaching the microphone and the instant that the endpoint uses as its capture time, such as the filter delay of an ADC. This lets the assistant align capture with playback to sample accuracy.
 
 ### 2.3 Playback Stream
 
-The endpoint presents each playback sample at its presentation time, and the sound leaves its speaker a fixed delay after that time. The endpoint reports this delay as `playback_delay_ns` (§4.3) and keeps it fixed while the stream runs. Together, this delay and the capture delay let the assistant align its echo reference with what the microphone hears to within one sample, without any loopback.
+The endpoint presents each playback sample at its presentation time, and the sound leaves its speaker a fixed delay after that time. The endpoint shall report this delay as `playback_delay_ns` (§4.3) and shall keep it fixed while the stream runs. Together, this delay and the capture delay let the assistant align its echo reference with what the microphone hears to within one sample, without any loopback.
 
-A fixed delay that the endpoint adds after the presentation time, such as a margin that a listener on a wireless hop always keeps, is part of `playback_delay_ns`. The endpoint reports in `playout_adjust_us` (§4.4) any delay that it adds or removes while it runs, such as a delay that a listener on a wireless hop may add after losses and then gradually remove over a period of minutes. This lets the assistant's echo canceller follow the change at once rather than search for it.
+A fixed delay that the endpoint adds after the presentation time, such as a margin that a listener on a wireless hop always keeps, is part of `playback_delay_ns`. The endpoint shall report in `playout_adjust_us` (§4.4) any delay that it adds or removes while it runs, such as a delay that a listener on a wireless hop may add after losses and then gradually remove over a period of minutes. This lets the assistant's echo canceller follow the change at once rather than search for it.
 
 An assistant that talks to an endpoint with one speaker sends the same signal on both channels of a 2-channel playback stream (informative).
 
 ### 2.4 Standing Connections
 
-On networks where MSRP propagates slowly, binding a stream can take seconds. An assistant therefore keeps its streams with an endpoint bound between conversations, and silences them with the gates of SET_VOICE_STATE (§4.5) rather than unbinding them. An endpoint should store its bindings and restore them after a restart without waiting for a controller.
+On networks where MSRP propagates slowly, binding a stream can take seconds. An assistant shall therefore keep its streams with an endpoint bound between conversations, and shall silence them with the gates of SET_VOICE_STATE (§4.5) rather than unbinding them. An endpoint should store its bindings and restore them after a restart without waiting for a controller.
 
 ---
 
 ## 3. Voice Activity in the Capture Stream
 
-While the capture stream's current format is INT_32BIT with a `bit_depth` of 32, a voice endpoint that sets AUX (§4.3) writes a voice activity byte into the low 8 bits of every channel 1 sample. In a stream whose `bit_depth` is 24, it writes no such byte, because IEEE 1722-2016 §7.3.4 requires every unused sample bit to be zero.
+While the capture stream's current format is INT_32BIT with a `bit_depth` of 32, a voice endpoint that sets AUX (§4.3) shall write a voice activity byte into the low 8 bits of every channel 1 sample. In a stream whose `bit_depth` is 24, it shall write no such byte, because IEEE 1722-2016 §7.3.4 requires every unused sample bit to be zero.
 
 The voice then occupies the upper 24 bits of the sample, and the byte describes the same sample that carries it:
 
@@ -97,10 +97,10 @@ The voice then occupies the upper 24 bits of the sample, and the byte describes 
 | 1 | `double_talk` | 1 while the endpoint is playing and hears speech in the room. 0 if the endpoint does not set DOUBLE_TALK |
 | 0 | `voice` | 1 while the endpoint detects voice activity |
 
-- The endpoint writes the byte after all gain and processing on channel 1, so that no later stage alters it.
+- The endpoint shall write the byte after all gain and processing on channel 1, so that no later stage alters it.
 - The byte is zero while no one is speaking. If a wireless hop saves airtime by leaving out zero low bytes, using an encapsulation that both ends support (AVB Wireless Profile, §3.7), it still saves that airtime during silence (informative).
-- The low bytes of other channels remain zero unless their kind specifies otherwise.
-- An assistant that uses the byte reads it from the raw 32-bit sample, before any conversion to 32-bit floating point. Floating point keeps 24 significant bits, so in any sample louder than about −42 dBFS it can no longer carry the byte intact (informative).
+- The low bytes of other channels shall remain zero unless their kind specifies otherwise.
+- An assistant that uses the byte shall read it from the raw 32-bit sample, before any conversion to 32-bit floating point. Floating point keeps 24 significant bits, so in any sample louder than about −42 dBFS it can no longer carry the byte intact (informative).
 - A listener that does not implement this profile plays the byte as audio: at most 255 units on a 2^31 full scale, which is below −138 dBFS (informative).
 
 Only information that needs to line up with the samples travels in the stream. Discrete events are sent in VOICE_EVENT (§4.6).
@@ -136,11 +136,11 @@ After `protocol_id`, every command and every response starts with the same field
 | `0x0002` | SET_VOICE_STATE | §4.5 |
 | `0x0003` | VOICE_EVENT | §4.6 |
 
-A response's `status` takes the values of IEEE 1722.1-2021 Table 7-141, under the same names; values of 2 and above lie in the vendor-defined range of IEEE 1722.1-2021 Table 9-6. The values used are: SUCCESS; NOT_IMPLEMENTED for a `command_type` that the endpoint does not support; NO_SUCH_DESCRIPTOR for a `stream_output_index` that the entity does not have; NOT_SUPPORTED for a STREAM_OUTPUT that is not the capture stream of a voice unit; BAD_ARGUMENTS when a reserved bit is set or a value is out of range; and ENTITY_ACQUIRED or ENTITY_LOCKED for SET_VOICE_STATE when another controller has acquired or locked the entity, as for AEM SET commands.
+A response's `status` shall take the values of IEEE 1722.1-2021 Table 7-141, under the same names; values of 2 and above lie in the vendor-defined range of IEEE 1722.1-2021 Table 9-6. The values used are: SUCCESS; NOT_IMPLEMENTED for a `command_type` that the endpoint does not support; NO_SUCH_DESCRIPTOR for a `stream_output_index` that the entity does not have; NOT_SUPPORTED for a STREAM_OUTPUT that is not the capture stream of a voice unit; BAD_ARGUMENTS when a reserved bit is set or a value is out of range; and ENTITY_ACQUIRED or ENTITY_LOCKED for SET_VOICE_STATE when another controller has acquired or locked the entity, as for AEM SET commands.
 
 An endpoint shall answer every command within 240 ms, or extend that time by sending IN_PROGRESS responses every 120 ms, as IEEE 1722.1-2021 §9.3.2.6 requires for ATDECC commands.
 
-An endpoint sends its unsolicited responses to each controller that has registered for unsolicited notifications (IEEE 1722.1-2021 §7.4.37 REGISTER_UNSOLICITED_NOTIFICATION). An assistant registers with every voice endpoint that it serves.
+An endpoint shall send its unsolicited responses to each controller that has registered for unsolicited notifications (IEEE 1722.1-2021 §7.4.37 REGISTER_UNSOLICITED_NOTIFICATION). An assistant shall register with every voice endpoint that it serves.
 
 ### 4.3 GET_VOICE_CAPABILITIES
 
@@ -175,7 +175,7 @@ Each channel entry has the following layout:
 
 The `protocol_version` field is the version of the protocol of this section. It counts changes to the messages, and is separate from the version of this profile, which is given under the title.
 
-The capabilities of an endpoint with eight channels take 96 octets, well within the 508 octets of a vendor-unique payload. An endpoint sends this response unsolicited whenever its content changes, for example when a change to the capture stream's format changes the channel count. The capabilities are not configured and are therefore not persisted.
+The capabilities of an endpoint with eight channels take 96 octets, well within the 508 octets of a vendor-unique payload. An endpoint shall send this response unsolicited whenever its content changes, for example when a change to the capture stream's format changes the channel count. The capabilities are not configured and are therefore not persisted.
 
 ### 4.4 GET_VOICE_STATUS
 
@@ -191,7 +191,7 @@ GET_VOICE_STATUS reports the state of a voice unit. The command carries only the
 | 10 | 2 | reserved | 0 |
 | 12 | 4 | `playout_adjust_us` | Signed: how many microseconds later than its presentation time plus `playback_delay_ns` (§2.3) the endpoint currently presents playback; 0 while it presents on time |
 
-An endpoint sends this response unsolicited whenever any field other than `erle_db` and `playout_adjust_us` changes, and whenever `playout_adjust_us` has moved by 1 ms or more from the value it last sent. Controllers that track `erle_db` poll it no more often than once a second.
+An endpoint shall send this response unsolicited whenever any field other than `erle_db` and `playout_adjust_us` changes, and whenever `playout_adjust_us` has moved by 1 ms or more from the value it last sent. Controllers that track `erle_db` shall poll it no more often than once a second.
 
 ### 4.5 SET_VOICE_STATE
 
@@ -206,14 +206,14 @@ SET_VOICE_STATE carries the assistant's commands to a voice unit. Both the comma
 - The response carries the state that results from the command.
 - An endpoint should act on the command within 5 ms of receiving it, and should apply its gates at a block boundary.
 - An endpoint that lacks INDICATOR or LOCAL_PLAYBACK accepts the fields that it cannot act on and reports them with the values that the command set.
-- The state does not persist: after a restart, both gates are open, nothing is ducked, and the indicator is idle.
-- The endpoint reports a change of state with an unsolicited GET_VOICE_STATUS response.
+- The state shall not persist: after a restart, both gates are open, nothing is ducked, and the indicator is idle.
+- The endpoint shall report a change of state with an unsolicited GET_VOICE_STATUS response.
 
 A gate silences a room without unbinding its streams (§2.4), and conveys a person's request for privacy to the endpoint as well as to the assistant (informative).
 
 ### 4.6 VOICE_EVENT
 
-VOICE_EVENT reports what the endpoint detects, timestamped on the network's clock. The endpoint sends each event as an unsolicited response. A command from a controller carries only the common fields and returns the latest event, or `event_type` 0 if there has been no event yet. The response carries the following fields:
+VOICE_EVENT reports what the endpoint detects, timestamped on the network's clock. The endpoint shall send each event as an unsolicited response. A command from a controller carries only the common fields and returns the latest event, or `event_type` 0 if there has been no event yet. The response carries the following fields:
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
@@ -232,7 +232,7 @@ VOICE_EVENT reports what the endpoint detects, timestamped on the network's cloc
 
 ## 5. Controls
 
-A voice endpoint exposes its settings as AEM CONTROL descriptors (IEEE 1722.1-2021 §7.2.22) of the standard control types of IEEE 1722.1-2021 Table 7-98. These controls are set and read with SET_CONTROL and GET_CONTROL (IEEE 1722.1-2021 §7.4.25 and §7.4.26), and the endpoint sends an unsolicited notification whenever one of them changes. GET_VOICE_CAPABILITIES (§4.3) identifies each control by its descriptor index, so that the assistant finds the controls without reading their names:
+A voice endpoint shall expose its settings as AEM CONTROL descriptors (IEEE 1722.1-2021 §7.2.22) of the standard control types of IEEE 1722.1-2021 Table 7-98. These controls are set and read with SET_CONTROL and GET_CONTROL (IEEE 1722.1-2021 §7.4.25 and §7.4.26), and the endpoint shall send an unsolicited notification whenever one of them changes. GET_VOICE_CAPABILITIES (§4.3) identifies each control by its descriptor index, so that the assistant finds the controls without reading their names:
 
 | Setting | Control type | Value |
 |---------|--------------|-------|
@@ -254,13 +254,13 @@ An endpoint gives each control a name in its descriptor so that other controller
 | Unit | SECONDS with a multiplier of −6, that is, microseconds |
 | `signal_type`, `signal_index` | STREAM_INPUT, and the index of the voice unit's playback stream |
 
-The control's value is how long after its presentation time a playback sample reaches the endpoint's analog output. It covers every fixed and running delay that the endpoint adds, including its codec's output delay. This is `playback_delay_ns` and `playout_adjust_us` (§4.3, §4.4) combined, except that it is measured to the analog output rather than to the speaker. The endpoint sends an unsolicited notification at once when the value changes in a single step of 5 ms or more, and at most once a second when the value has drifted by 1 ms or more since the last notification. An assistant can align its echo canceller from this control alone, without the messages of §4 (informative).
+The control's value is how long after its presentation time a playback sample reaches the endpoint's analog output. It covers every fixed and running delay that the endpoint adds, including its codec's output delay. This is `playback_delay_ns` and `playout_adjust_us` (§4.3, §4.4) combined, except that it is measured to the analog output rather than to the speaker. The endpoint shall send an unsolicited notification at once when the value changes in a single step of 5 ms or more, and at most once a second when the value has drifted by 1 ms or more since the last notification. An assistant can align its echo canceller from this control alone, without the messages of §4 (informative).
 
 ---
 
 ## 6. Wireless Endpoints
 
-A voice endpoint on an 802.11 hop meets the AVB Wireless Profile, and its streams run in Class B, the hop's primary SR class (AVB Wireless Profile, §3.6 and §4).
+A voice endpoint on an 802.11 hop shall meet the AVB Wireless Profile, and its streams run in Class B, the hop's primary SR class (AVB Wireless Profile, §3.6 and §4).
 
 - The messages of §4 cross the hop like any other AECP traffic. Over the hop, an endpoint may send each event a second time (§4.6), and controllers poll no more often than §4.4 allows.
 - Because the voice activity byte is zero during silence (§3), it uses airtime only while someone is speaking (informative).

@@ -74,8 +74,8 @@ The AVB Core Profile specifies the two gPTP domains that this profile uses, and 
 
 ### 2.1 Working Clock and Universal Time Domains
 
-- **Domain 1 (Working Clock, required for closed-loop actuation):** every bridge, controller, actuator and zonal endpoint implements the Working Clock domain of the AVB Core Profile (§2.4), and so does a safety supervisor that is the Working Clock grandmaster. Its grandmaster is internal to the robot, typically the torso compute module or the torso TSN bridge. The Working Clock is the time base for motion-cycle grids, actuation execution timestamps, observation timestamps, and 802.1Qbv Gate Control Lists.
-- **Working Clock in use:** the Working Clock is in use, in the sense of the AVB Core Profile's grandmaster rules (§2.4), while any actuator is armed or active. During that time the Working Clock never steps, and its grandmaster keeps to the rate limits of those rules.
+- **Domain 1 (Working Clock, required for closed-loop actuation):** every bridge, controller, actuator and zonal endpoint shall implement the Working Clock domain of the AVB Core Profile (§2.4), and so shall a safety supervisor that is the Working Clock grandmaster. Its grandmaster is internal to the robot, typically the torso compute module or the torso TSN bridge. The Working Clock is the time base for motion-cycle grids, actuation execution timestamps, observation timestamps, and 802.1Qbv Gate Control Lists.
+- **Working Clock in use:** the Working Clock is in use, in the sense of the AVB Core Profile's grandmaster rules (§2.4), while any actuator is armed or active. During that time the Working Clock shall never step, and its grandmaster shall keep to the rate limits of those rules.
 - **Domain 0 (Universal Time / AVB Media Clock):** runs as the AVB Core Profile specifies (§2.3), on the PTP/TAI timescale with BTCA enabled (IEEE 802.1AS-2020 §5.4.1 f) 6)). Per IEEE 802.1AS-2020 §7.2.3, every time-aware system supports Domain 0.
   - Whenever any AVB media endpoint (Basic Audio, Basic Video, or Voice Assistant, for example) is present on the robot, **Domain 0 shall be active** with BTCA enabled so those endpoints synchronize normally.
   - External steps, slews, or grandmaster changes on Domain 0 shall not perturb Domain 1 (AVB Core Profile, §2.1).
@@ -83,7 +83,7 @@ The AVB Core Profile specifies the two gPTP domains that this profile uses, and 
 
 ### 2.2 External Port Configuration and Fast Lock
 
-- **Port roles.** Domain 1 runs with fixed port roles (AVB Core Profile, §2.4). On a robot, a port that faces downstream, toward limbs and perception pods, is a `TimeTransmitterPort`, and a port that faces upstream, toward the internal grandmaster, is a `TimeReceiverPort`.
+- **Port roles.** Domain 1 shall run with fixed port roles (AVB Core Profile, §2.4). On a robot, a port that faces downstream, toward limbs and perception pods, is a `TimeTransmitterPort`, and a port that faces upstream, toward the internal grandmaster, is a `TimeReceiverPort`.
 - **External ports.** External service, tether, or docking ports shall not join Domain 1 as `TimeReceiverPort`; dynamic BTCA is permitted only on Domain 0.
 - **Fast cold-boot lock (< 50 ms from link-up).** All bridges and endpoints shall support, on internal links, the fast start of the AVB Core Profile (§2.2), with an `initialLogPdelayReqInterval` of **`-5` (31.25 ms)**, and the Working Clock Sync intervals of the AVB Core Profile (§2.4), **`-7` (7.8125 ms)** and **`-6` (15.625 ms)**. With Sync every 7.8125 ms, full lock completes within 50 ms of link-up.
 - **Steady state.** A robot's harness has fixed lengths, so once the initial Pdelay measurements have converged, a port may lengthen its Pdelay interval to at most 1 s or stop recomputing the link delay, as the AVB Core Profile allows (§2.2).
@@ -91,7 +91,7 @@ The AVB Core Profile specifies the two gPTP domains that this profile uses, and 
 ### 2.3 Clock Integrity, Holdover, and Redundancy
 
 - Every actuator and zonal endpoint shall check each incoming Working Clock Sync update for plausibility before using it, with the default bounds of the AVB Core Profile (§2.4): single-Sync outliers exceeding 5 µs and rate ratios outside ±200 ppm are rejected.
-- The holdover time of the AVB Core Profile (§2.4) is `max_clock_holdover_ns` (default 50,000,000 ns, or 50 ms), counted from the last valid Sync. A node enters **Clock Holdover** as that profile specifies, after `syncReceiptTimeout` Sync intervals without a valid Sync. While in **Clock Holdover**, the node shall set the `CLOCK_HOLDOVER` fault flag. If synchronization does not recover before `max_clock_holdover_ns` expires, the node shall set `CLOCK_LOST` and transition from `Active` or `CommandCoast` to `Damping` (or to `SafeTorqueOff` if it is `Armed`).
+- The holdover time of the AVB Core Profile (§2.4) is `max_clock_holdover_ns` (default 50,000,000 ns, or 50 ms), counted from the last valid Sync. A node shall enter **Clock Holdover** as that profile specifies, after `syncReceiptTimeout` Sync intervals without a valid Sync. While in **Clock Holdover**, the node shall set the `CLOCK_HOLDOVER` fault flag. If synchronization does not recover before `max_clock_holdover_ns` expires, the node shall set `CLOCK_LOST` and transition from `Active` or `CommandCoast` to `Damping` (or to `SafeTorqueOff` if it is `Armed`).
 - Robots with dual compute modules or a redundant torso ring should run IEEE 802.1AS-2025 Hot Standby, and segments built on 10BASE-T1S multidrop Ethernet (such as dexterous hands or tactile strips) may use IEEE P802.1ASds once it is finalized, as the AVB Core Profile describes (§2.4).
 
 ---
@@ -109,7 +109,7 @@ IEEE 802.1Q-2022 Table 34-1 and Table 9-2 assign SR Class A to priority 3, SR Cl
 
 When bridges run MSRP, robotics streams share the SR VLAN (`SRclassVID`, VID 2 by default). When core robotics streams are statically configured without MSRP, bridges may isolate robotics control traffic on a separate **Robotics Control VLAN** (VID 3 by default, configurable per platform), using the same priorities.
 
-Per IEEE 802.1Q-2022 §34.5 b) and Annex L.1 NOTE 2, an unshaped strict-priority class above a CBS class makes the `maxInterferenceSize` of the lower CBS class infinite and breaks that class's bandwidth guarantee. Therefore, **no unshaped strict-priority queue is permitted above priorities 2 and 3** on any port that carries AVB SR Class A or Class B streams. Priority 7 (Safety) is shaped with CBS and policed on ingress by PSFP on every port, including the port of the safety supervisor itself.
+Per IEEE 802.1Q-2022 §34.5 b) and Annex L.1 NOTE 2, an unshaped strict-priority class above a CBS class makes the `maxInterferenceSize` of the lower CBS class infinite and breaks that class's bandwidth guarantee. Therefore, **no unshaped strict-priority queue shall be permitted above priorities 2 and 3** on any port that carries AVB SR Class A or Class B streams. Priority 7 (Safety) is shaped with CBS and policed on ingress by PSFP on every port, including the port of the safety supervisor itself.
 
 Bridges shall configure their Traffic Class Table (IEEE 802.1Q-2022 §12.6.3) and Transmission Selection Algorithm Table (IEEE 802.1Q-2022 §12.20.2) so that priority 7 and SR Class C have shaped queues above those of SR Classes A and B, while priorities 5 and 4 keep the unshaped queues that IEEE 802.1Q-2022 Table 34-1 assigns them, below SR Classes A and B:
 
@@ -137,9 +137,9 @@ From the highest queue down, the queues are the same as in the Robotics TSCF Str
 | Seventh | Priority 0 | |
 | Lowest | Priority 1 | |
 
-**Four queues.** A port with four queues, such as a port on a network controller with four transmit queues, places priority 7 in the SR Class C queue. On such a port, priority 7 traffic is policed on ingress (§3.3) and counted in the Class C idle slope. A port with more than four queues keeps priorities 7 and 6 in separate queues. On a four-queue port, a priority 7 frame waits behind any Class C frames already queued: about 20 µs for each 7-slot limb command at 100 Mb/s (§3.2), and, in Tier 2, where the Class C gate opens only during the Class C window, up to one `T_cycle`. Both delays stay well within `heartbeat_timeout_ns` (50 ms by default, §5.3) (informative).
+**Four queues.** A port with four queues, such as a port on a network controller with four transmit queues, shall place priority 7 in the SR Class C queue. On such a port, priority 7 traffic is policed on ingress (§3.3) and counted in the Class C idle slope. A port with more than four queues shall keep priorities 7 and 6 in separate queues. On a four-queue port, a priority 7 frame waits behind any Class C frames already queued: about 20 µs for each 7-slot limb command at 100 Mb/s (§3.2), and, in Tier 2, where the Class C gate opens only during the Class C window, up to one `T_cycle`. Both delays stay well within `heartbeat_timeout_ns` (50 ms by default, §5.3) (informative).
 
-**gPTP frames are untagged.** Per IEEE 802.1AS-2020 §11.3.3, frames carrying IEEE 802.1AS messages shall not carry a VLAN tag or a priority tag. They are link-local (destination MAC `01:80:C2:00:00:0E`, EtherType `0x88F7`) and therefore do not appear in the VLAN priority table above. Bridges map untagged gPTP frames internally to their highest transmit priority (the express queue in Tier 2) and exempt them from the VLAN CBS idle-slope rule (gPTP frames do not consume the idle slope of priority 7). A Sync and Follow_Up pair occupies about 198 octets on the wire per Sync interval per domain (~0.20 Mb/s per domain at `-7`), so even with Domain 0, Domain 1, and Domain 2 (Hot Standby) active, plus Pdelay exchanges, the total gPTP load on the wire stays under 0.7 Mb/s, and its interference with the CBS classes is negligible (informative).
+**gPTP frames are untagged.** Per IEEE 802.1AS-2020 §11.3.3, frames carrying IEEE 802.1AS messages shall not carry a VLAN tag or a priority tag. They are link-local (destination MAC `01:80:C2:00:00:0E`, EtherType `0x88F7`) and therefore do not appear in the VLAN priority table above. Bridges shall map untagged gPTP frames internally to their highest transmit priority (the express queue in Tier 2) and exempt them from the VLAN CBS idle-slope rule (gPTP frames do not consume the idle slope of priority 7). A Sync and Follow_Up pair occupies about 198 octets on the wire per Sync interval per domain (~0.20 Mb/s per domain at `-7`), so even with Domain 0, Domain 1, and Domain 2 (Hot Standby) active, plus Pdelay exchanges, the total gPTP load on the wire stays under 0.7 Mb/s, and its interference with the CBS classes is negligible (informative).
 
 ### 3.2 Bandwidth Budgets and Latency Bounds
 
@@ -197,18 +197,18 @@ Bridges shall enforce IEEE 802.1Qci Per-Stream Filtering and Policing (PSFP), or
 
 ### 4.1 IEEE 1722 Encapsulation
 
-All robotics control, telemetry, and safety heartbeat frames are transported as IEEE 1722-2016 AVTPDUs (EtherType `0x22F0`) carrying an `ACF_GPC` message (`acf_msg_type = 0x05`, IEEE 1722-2016 Clause 9.4.7).
+All robotics control, telemetry, and safety heartbeat frames shall be transported as IEEE 1722-2016 AVTPDUs (EtherType `0x22F0`) carrying an `ACF_GPC` message (`acf_msg_type = 0x05`, IEEE 1722-2016 Clause 9.4.7).
 
-- **Cyclic commands (`JointCommandArray`):** shall use **TSCF** (`subtype = 0x05`, 24-octet common stream header) with `sv = 1` and `tv = 1`. The 32-bit `avtp_timestamp` field carries the **Execution Time (`t_exec`)** in Working Clock nanoseconds modulo 2^32: the instant at which the listening actuators latch the command into their local control loops. This is an AVTP presentation time as defined in IEEE 1722-2016 §4.3.2.
+- **Cyclic commands (`JointCommandArray`):** shall use **TSCF** (`subtype = 0x05`, 24-octet common stream header) with `sv = 1` and `tv = 1`. The 32-bit `avtp_timestamp` field shall carry the **Execution Time (`t_exec`)** in Working Clock nanoseconds modulo 2^32: the instant at which the listening actuators latch the command into their local control loops. This is an AVTP presentation time as defined in IEEE 1722-2016 §4.3.2.
 - **Cyclic telemetry (`JointStateArray`):** shall use **TSCF** (`subtype = 0x05`, `sv = 1`, `tv = 1`) for all streams that are described and connected through IEEE 1722.1 ATDECC, because IEEE 1722-2016 Annex I defines no stream format for NTSCF. Statically provisioned telemetry links that are not enumerated through ATDECC may instead use **NTSCF** (`subtype = 0x82`, 12-octet alternative header, `sv = 1`).
   - In IEEE 1722-2016 §4.4.4 and §9.3.1.1, `avtp_timestamp` is a future presentation time, not a past sample time. To respect this, a Talker sending telemetry in **TSCF** shall set `avtp_timestamp` to `(reference_obs_ns + max_transit_time_ns) mod 2^32` (with `tv = 1`), which indicates when the sample is guaranteed to be available at the controller.
-  - Both TSCF and NTSCF telemetry payloads carry an explicit 64-bit `reference_obs_ns` field inside the robotics payload header (§4.3.3), so that observation timing is unambiguous and identical in both encapsulations.
+  - Both TSCF and NTSCF telemetry payloads shall carry an explicit 64-bit `reference_obs_ns` field inside the robotics payload header (§4.3.3), so that observation timing is unambiguous and identical in both encapsulations.
 - **Safety heartbeats (`SafetyHeartbeat`):** shall use **TSCF** (`tv = 1`, `avtp_timestamp = (tx_time_ns + max_transit_time_ns) mod 2^32`) when described through ATDECC, and may use **NTSCF** (`subtype = 0x82`) on statically provisioned links.
 - Multiple ACF messages (such as `ACF_CAN`, `ACF_SERIAL`, `ACF_PARALLEL`, `ACF_SENSOR`, and `ACF_GPC`) may be concatenated in a single Ethernet frame, as specified in IEEE 1722-2016 §9.4.1.
 
 ### 4.2 Protocol Identifier (`gpc_msg_id`)
 
-Every robotics `ACF_GPC` message uses the same 48-bit `gpc_msg_id`, allocated from Scramble Tools' IEEE MA-S registry (`8C:1F:64:36:C0:08`, sent on the wire as `8C 1F 64 36 C0 08`), and pairs it with a 1-octet `message_kind` in the robotics cycle header.
+Every robotics `ACF_GPC` message shall use the same 48-bit `gpc_msg_id`, allocated from Scramble Tools' IEEE MA-S registry (`8C:1F:64:36:C0:08`, sent on the wire as `8C 1F 64 36 C0 08`), and shall pair it with a 1-octet `message_kind` in the robotics cycle header.
 
 ### 4.3 Payload Layouts
 
@@ -317,7 +317,7 @@ A `SafetyHeartbeat` consists of the 8-octet Cycle Header (`slot_count = 0`), an 
 
 - The safety supervisor shall transmit `SafetyHeartbeat` frames periodically on priority 7, at **100 Hz** (10 ms period) or faster (up to the control loop rate). Upon an emergency stop, it may also transmit an immediate, asynchronous `SafetyHeartbeat` with a non-zero `estop_reason` or a cleared group bit (within the 2-frame burst budget of §3.3).
 - The safety supervisor shall persist `supervisor_epoch` in non-volatile storage (or derive it from a strictly monotonic boot counter) and increment it on every boot or restart, so that a restarted supervisor always presents an epoch strictly newer than any previously accepted value.
-- A robot-wide `SafetyHeartbeat` stream uses the broadcast sentinel **`group_id = 0xFFFF`** when deriving its E2E `data_id` (§5.1), so that every endpoint computes the same `data_id`, while each endpoint inspects its own group's bit (`1 << group_id`) in `active_group_mask`. (A platform that chooses separate heartbeat streams per group derives the `data_id` of each stream from that group's `group_id`.)
+- A robot-wide `SafetyHeartbeat` stream shall use the broadcast sentinel **`group_id = 0xFFFF`** when deriving its E2E `data_id` (§5.1), so that every endpoint computes the same `data_id`, while each endpoint inspects its own group's bit (`1 << group_id`) in `active_group_mask`. (A platform that chooses separate heartbeat streams per group derives the `data_id` of each stream from that group's `group_id`.)
 - If no valid E2E heartbeat arrives within `heartbeat_timeout_ns` (default 50,000,000 ns, 50 ms), if the bit for the node's `group_id` is cleared, or if `estop_reason` is non-zero, a node in `Active` or `CommandCoast` shall transition immediately to `Damping` (or immediately to `SafeTorqueOff`, if `HARD_STO_REQUEST` is set or `estop_reason` is `0x0002`).
 
 ---
@@ -326,20 +326,20 @@ A `SafetyHeartbeat` consists of the 8-octet Cycle Header (`slot_count = 0`), an 
 
 ### 5.1 Castagnoli CRC-32C, `data_id`, and Protected Header Fields
 
-Following the black-channel principle (IEC 61784-3, informative), the Ethernet physical layer, bridges, and host stacks are treated as an untrusted transport. Every robotics `ACF_GPC` payload ends with a 4-octet **CRC-32C (Castagnoli)** trailer:
+Following the black-channel principle (IEC 61784-3, informative), the Ethernet physical layer, bridges, and host stacks are treated as an untrusted transport. Every robotics `ACF_GPC` payload shall end with a 4-octet **CRC-32C (Castagnoli)** trailer:
 
 - **CRC parameters:** generator polynomial `0x1EDC6F41` (Koopman notation `0x8F6E37A0`, reflected `0x82F63B78`), initial value `0xFFFFFFFF`, reflected input and output, final XOR `0xFFFFFFFF`. The check value for ASCII `"123456789"` is `0xE3069283`.
-- **Exact `data_id` derivation:** Every stream is bound to a 32-bit `data_id`, derived by computing the standard CRC-32C over an 11-octet big-endian buffer:
+- **Exact `data_id` derivation:** Every stream shall be bound to a 32-bit `data_id`, derived by computing the standard CRC-32C over an 11-octet big-endian buffer:
   - Octets 0 to 7: `stream_id` (64-bit unsigned integer, big-endian)
   - Octet 8: `direction` (`0x01` Command, `0x02` State, `0x03` Heartbeat)
   - Octets 9 to 10: `group_id` (16-bit unsigned integer, big-endian; `0xFFFF` for a robot-wide `SafetyHeartbeat` stream)
-- **Protected bytes and frame CRC calculation:** To protect `t_exec` (`avtp_timestamp`) and `gpc_msg_id` under the black-channel assumption without adding octets on the wire, the CRC-32C is computed over the concatenation of:
+- **Protected bytes and frame CRC calculation:** To protect `t_exec` (`avtp_timestamp`) and `gpc_msg_id` under the black-channel assumption without adding octets on the wire, the CRC-32C shall be computed over the concatenation of:
   1. `data_id` (4 octets, big-endian; implicit, not transmitted on the wire),
   2. `gpc_msg_id` (6 octets, as carried in the `ACF_GPC` header),
   3. `avtp_timestamp` (4 octets, big-endian, as carried in the TSCF header; `0x00000000` when encapsulated in NTSCF),
   4. the robotics payload bytes from offset 0 (the Cycle Header) through the last octet before the 4-octet CRC trailer.
 
-  The resulting 32-bit CRC is appended in big-endian order as the final 4 octets of the `ACF_GPC` payload. Any corruption of `t_exec`, `gpc_msg_id`, or payload data, and any misrouting to the wrong stream or `group_id`, fails CRC verification immediately.
+  The resulting 32-bit CRC shall be appended in big-endian order as the final 4 octets of the `ACF_GPC` payload. Any corruption of `t_exec`, `gpc_msg_id`, or payload data, and any misrouting to the wrong stream or `group_id`, fails CRC verification immediately.
 
 - **Hamming distance and slot count:** CRC-32C is independent of Ethernet's IEEE CRC-32 (`0x04C11DB7`) and is hardware-accelerated on x86, ARMv8, and RISC-V. According to Koopman's 32-bit CRC tables (which measure length in **data bits**, excluding the 32-bit CRC), CRC-32C guarantees:
   - **Hamming Distance 6** (detecting all 1-to-5-bit errors) up to **5,243 data bits** (655 octets), which covers up to **26 joint slots** per frame (`14` header/implicit octets + `8` Cycle Header + `8` `reference_obs_ns` + `26 * 24` slots = `654` octets = `5,232` data bits).
@@ -354,10 +354,10 @@ Before accepting a command frame, an actuator shall verify:
 
 1. The E2E CRC-32C computed over `data_id || gpc_msg_id || avtp_timestamp || payload` matches (§5.1).
 2. `stream_id` matches the node's configured command stream.
-3. `avtp_timestamp` (`t_exec`) is valid (`tv = 1`) and lies within `[-max_lateness_ns, +max_exec_horizon_ns]` relative to the local Working Clock time modulo 2^32, compared as a signed 32-bit difference. Frames outside this window are rejected with `DEADLINE_MISS`.
+3. `avtp_timestamp` (`t_exec`) is valid (`tv = 1`) and lies within `[-max_lateness_ns, +max_exec_horizon_ns]` relative to the local Working Clock time modulo 2^32, compared as a signed 32-bit difference. Frames outside this window shall be rejected with `DEADLINE_MISS`.
 4. **Sequence check and restart rule:**
    - While in **`Init`**, the first valid command frame establishes the baseline `last_accepted_counter` (any starting value is accepted).
-   - While in **`Armed`**, **`Active`**, or **`CommandCoast`**, `cycle_counter` shall advance monotonically (`(received - last_accepted) mod 2^32` between `1` and `2^31 - 1`). Duplicate and backward values are rejected with `SEQUENCE_SKIP`. A gap greater than 1 sets `SEQUENCE_SKIP`.
+   - While in **`Armed`**, **`Active`**, or **`CommandCoast`**, `cycle_counter` shall advance monotonically (`(received - last_accepted) mod 2^32` between `1` and `2^31 - 1`). Duplicate and backward values shall be rejected with `SEQUENCE_SKIP`. A gap greater than 1 sets `SEQUENCE_SKIP`.
    - **Armed timeout:** While in **`Armed`** (torque disabled), if no accepted command frame arrives for `max_missed_cycles + 1` consecutive cycle periods, the actuator shall automatically return to **`Init`** and clear `last_accepted_counter`. As a result, if a controller restarts while the actuators are `Armed`, the rejected backward frames do not block the actuators indefinitely: once the timeout expires, the actuators return to `Init` and accept the new sequence from the restarted controller.
    - **Damping and SafeTorqueOff:** While in **`Damping`**, commands cannot re-energize torque, and the actuator completes its damping interval and then enters `SafeTorqueOff`. While in **`SafeTorqueOff`**, the actuator shall accept a command frame regardless of its `cycle_counter` if all of the following hold: the frame passes checks 1 to 3 above, which show that it is intact, meant for this node, and fresh; it carries `CLEAR_FAULT_REQUEST` in `command_flags`, and `ACTIVE = 0`, `SOFT_ESTOP = 0`, and `HARD_STO_REQUEST = 0` in `system_flags`; and no local hardware fault remains latched. On accepting that frame, the actuator shall clear its latched faults, reset `last_accepted_counter` to the frame's `cycle_counter`, and transition to **`Init`** (or directly to **`Armed`** if `ARMED = 1` and the Working Clock is locked).
 5. All `float32` fields in the slot at the node's `slot_index` are finite (neither `NaN` nor infinite).
@@ -369,9 +369,9 @@ Before accepting a heartbeat frame, an actuator or zonal endpoint shall verify:
 1. The E2E CRC-32C matches when computed with the heartbeat stream's `data_id` (`group_id = 0xFFFF` for robot-wide heartbeats), `gpc_msg_id`, and `avtp_timestamp` (or `0x00000000` for NTSCF).
 2. `stream_id` matches the node's configured heartbeat stream.
 3. **Epoch and counter check:**
-   - If no heartbeat has been accepted since `Init`, accept any `supervisor_epoch` and `cycle_counter` as the baseline.
-   - If `supervisor_epoch` equals the last accepted epoch, `cycle_counter` shall advance monotonically (by `1` to `2^31 - 1`, mod 2^32). Duplicate or backward counters are rejected with `SEQUENCE_SKIP`.
-   - If `supervisor_epoch` advances (`(received - last) mod 2^32` between `1` and `2^31 - 1`), which indicates that the supervisor has restarted, reset the heartbeat `cycle_counter` baseline to the received counter. If the actuator is currently `Active` or `CommandCoast`, treat this mid-operation supervisor restart as a fault and transition immediately to `Damping`. Older epochs are rejected.
+   - If no heartbeat has been accepted since `Init`, the node shall accept any `supervisor_epoch` and `cycle_counter` as the baseline.
+   - If `supervisor_epoch` equals the last accepted epoch, `cycle_counter` shall advance monotonically (by `1` to `2^31 - 1`, mod 2^32). Duplicate or backward counters shall be rejected with `SEQUENCE_SKIP`.
+   - If `supervisor_epoch` advances (`(received - last) mod 2^32` between `1` and `2^31 - 1`), which indicates that the supervisor has restarted, the node shall reset the heartbeat `cycle_counter` baseline to the received counter. If the actuator is currently `Active` or `CommandCoast`, it shall treat this mid-operation supervisor restart as a fault and transition immediately to `Damping`. Older epochs shall be rejected.
 
 ### 5.3 Default Safety Parameters
 
@@ -397,8 +397,8 @@ Init -> Armed -> Active -> CommandCoast (<= max_missed_cycles) -> Damping (dampi
 - **Init (0):** the power-on state, before the Working Clock locks and before the first valid E2E command. Torque output is disabled, and any starting `cycle_counter` is accepted.
 - **Armed (1):** the Working Clock is locked, and valid E2E commands are arriving with `ARMED` set (and `ACTIVE` clear). Torque is disabled. If `ARMED` is cleared, or if the time without an accepted command exceeds `max_missed_cycles + 1` periods, the actuator returns to `Init` and resets `last_accepted_counter`.
 - **Active (2):** `ARMED` and `ACTIVE` are set, and the safety heartbeat is valid with the node's `group_id` enabled. Each command latches into the local control loop at its `t_exec`.
-- **CommandCoast (3):** one or more command cycles have been missed (up to `max_missed_cycles`). The actuator holds its last valid safe setpoint. Receiving a valid command returns the actuator directly to `Active`.
-- **Damping (4):** entered immediately when `max_missed_cycles` is exceeded, or on `SOFT_ESTOP`, heartbeat loss, a group disable, a mid-operation `supervisor_epoch` change, or `CLOCK_LOST`, from an energized state. The actuator applies local passive viscous damping (`torque = -damping_kd * velocity`, clamped to `damping_max_torque`) for `damping_duration_ns`, then transitions to `SafeTorqueOff`.
+- **CommandCoast (3):** one or more command cycles have been missed (up to `max_missed_cycles`). The actuator shall hold its last valid safe setpoint. Receiving a valid command returns the actuator directly to `Active`.
+- **Damping (4):** entered immediately when `max_missed_cycles` is exceeded, or on `SOFT_ESTOP`, heartbeat loss, a group disable, a mid-operation `supervisor_epoch` change, or `CLOCK_LOST`, from an energized state. The actuator shall apply local passive viscous damping (`torque = -damping_kd * velocity`, clamped to `damping_max_torque`) for `damping_duration_ns`, and shall then transition to `SafeTorqueOff`.
 - **SafeTorqueOff (5):** torque outputs are disabled, and the mechanical brake, if fitted, is engaged. This state is entered immediately on `HARD_STO_REQUEST`, `estop_reason = 0x0002`, a break in the hardware STO line, or a critical local hardware fault. Leaving `SafeTorqueOff` requires either a fault clear, issued locally or through ATDECC, or an E2E command that passes checks 1 to 3 of §5.2 and carries `CLEAR_FAULT_REQUEST` (with `ACTIVE = 0`, `SOFT_ESTOP = 0`, `HARD_STO_REQUEST = 0`, and local hardware faults cleared), as specified in §5.2.
 
 **Functional safety and residual error rate note (informative).** Conformance to this profile's wire format, CRC-32C checks, and actuator state machine does not by itself make a robot functionally safe. Any Safety Integrity Level (IEC 61508) or Performance Level (ISO 13849) claim requires a complete system safety case, certified safety logic, and an independent hardware Safe Torque Off path. Under IEC 61784-3, the residual rate of undetected errors scales with the message rate. At cyclic update rates of 1 to 4 kHz, a safety case targeting SIL 3 should evaluate whether a single 32-bit CRC meets its budget for the probability of dangerous failure per hour (`PFH`), or whether additional mitigation (such as dual-channel comparison or wider authentication) is required.
@@ -409,14 +409,14 @@ Init -> Armed -> Active -> CommandCoast (<= max_missed_cycles) -> Damping (dampi
 
 ### 6.1 Stream Addressing, Slot Binding, and Fast Boot
 
-- **`slot_index`:** the zero-based position (`0` to `slot_count - 1`) of an actuator's 24-octet slot inside a packed `JointCommandArray` or `JointStateArray` payload. Each actuator reads only the slot at its assigned `slot_index` in its limb's multicast command stream.
+- **`slot_index`:** the zero-based position (`0` to `slot_count - 1`) of an actuator's 24-octet slot inside a packed `JointCommandArray` or `JointStateArray` payload. Each actuator shall read only the slot at its assigned `slot_index` in its limb's multicast command stream.
 - **Multicast MAC addresses:**
   - Core pre-bound on-body streams shall use **statically provisioned locally administered multicast MAC addresses** (configured alongside `stream_id`, `group_id`, `slot_index`, and bridge static FDB / PSFP entries), so that core locomotion and actuation lock and begin running within 200 ms of power-on, without waiting for MAAP acquisition or MSRP convergence.
   - Dynamically attached or hot-swappable peripherals (such as interchangeable grippers or tool heads) shall acquire stream multicast addresses using **MAAP** (IEEE 1722-2016 Annex B). Because MAAP addresses must be defended after every restart, endpoints shall not reuse persisted MAAP addresses without first re-acquiring or defending them on link-up.
 
 ### 6.2 IEEE 1722.1 ATDECC Role
 
-Every zonal controller, smart actuator, and modular end-effector runs an IEEE 1722.1-2021 Entity on priority 0 (best effort):
+Every zonal controller, smart actuator, and modular end-effector shall run an IEEE 1722.1-2021 Entity on priority 0 (best effort):
 
 - **ADP:** advertises `entity_id` and `entity_model_id`, for verifying the topology and detecting hot-swapped tools.
 - **AEM descriptors:** `STREAM_INPUT` and `STREAM_OUTPUT` descriptors declare cyclic robotics streams using the TSCF stream format of IEEE 1722-2016 Annex I.2.7 (`t0v = 1`, `type_0 = ACF_GPC`), `SENSOR_CLUSTER` descriptors with the vendor format `format_eui48 = 8C:1F:64:36:C0:08`, and `SENSOR_MAP` descriptors with `mapping_stream_signal = 0`, as in §7 of the Robotics TSCF Streams Profile. `CONTROL` descriptors expose non-real-time parameters (homing, calibration offsets, gain limits, `damping_kd`, `damping_max_torque`, fault reset, and brake control). `MEMORY_OBJECT` descriptors store read-only kinematic/URDF metadata, calibration tables, and OTA firmware update images.
