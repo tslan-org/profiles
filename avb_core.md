@@ -12,7 +12,7 @@ IEEE 802.1BA defines AVB by reference to IEEE 802.1AS (gPTP), IEEE 802.1Q (strea
 
 Each requirement is written out in full in this profile. The table of §7 shows how each requirement interacts with the IEEE standards.
 
-- **Time synchronization:** rules for every port that keep `asCapable` stable, intervals and timeouts for the media clock domain, and a Working Clock domain for control systems (§2).
+- **Time synchronization:** rules for every port that keep `asCapable` stable, intervals and timeouts for the media clock domain, and a Working Clock domain for control systems, with a query that reports its state (§2).
 - **Stream reservation:** MRP timers and PDU handling, SR class domains, VLAN membership, and reservation parameters (§3).
 - **Connections:** a listener that is bound to a stream connects to it whenever the stream is advertised, with no controller present (§4).
 - **Core requirements that are often missed:** a checklist, with no new rules (§5).
@@ -41,6 +41,7 @@ The tsLAN Robotics Profile uses the Working Clock domain of §2.4, and adds what
 The following points are open in this draft:
 
 - **Bridges.** Whether this profile covers bridges at all, and which of the MRP requirements of §3.1 apply to them, is not settled.
+- **Working Clock status query.** The query of §2.5 is new and is a recommendation. Its sub-protocol identifier, `0x00A`, has to be entered in the registry.
 - **Leave timing.** The 5 s LeaveTime and the immediate Leave of §3.1 depart from IEEE 802.1Q, and are recommendations. They need testing against a wider range of bridges before they could become requirements.
 
 ---
@@ -147,11 +148,53 @@ The profile that uses the Working Clock states when it is in use. A grandmaster 
 - An endpoint shall check each Sync of domain 1 for plausibility against its local oscillator before it uses it. By default, it rejects a Sync that departs by more than 5 µs from the time it expects, and a rate ratio outside ±200 ppm.
 - An endpoint enters holdover when no valid Sync has arrived for `syncReceiptTimeout` Sync intervals, 3 by default as in IEEE 802.1AS-2020. A Sync that the plausibility check rejects counts as missing. In holdover, the endpoint continues on its local oscillator.
 - The holdover time, 50 ms by default, is counted from the last valid Sync, not from the start of holdover, so that the endpoint runs on its local oscillator for no longer than that time whatever the Sync interval. This limits the drift of a 50 ppm crystal to 2.5 µs. With the default values, an endpoint enters holdover 23.4 ms after the last valid Sync at an interval of 7.8125 ms, or 46.9 ms at 15.625 ms, and the holdover time ends at 50 ms.
-- An endpoint shall indicate that it is in holdover, and, if synchronization has not returned when the holdover time ends, that the clock is lost. The profile that uses the Working Clock specifies how the endpoint indicates these states and what it does in them.
+- An endpoint shall indicate that it is in holdover, and, if synchronization has not returned when the holdover time ends, that the clock is lost. The profile that uses the Working Clock specifies how the endpoint indicates these states and what it does in them, and a controller can read them with the status query of §2.5.
 - A talker of a stream whose timestamps are in Working Clock time should set the `tu` bit while it is in holdover, and after any discontinuity of the Working Clock.
 - An endpoint whose PTP hardware clock runs free can expose Working Clock time as a linear mapping from its local clock, with a rate ratio and a discontinuity count, which avoids stepping or slewing the hardware clock (informative).
 
 **Redundancy (informative).** A system with two grandmaster-capable devices or a redundant ring can run IEEE 802.1AS-2025 Hot Standby, with domain 2 tracking domain 1 over fixed reverse paths, for failover without a time step, and can apply IEEE 802.1ASed fault-tolerant time selection across the redundant domains. Segments on 10BASE-T1S multidrop Ethernet can synchronize over half-duplex links with the draft amendment IEEE P802.1ASds once it is final.
+
+### 2.5 Working Clock Status Query
+
+A controller reads the state of a device's Working Clock through the Working Clock status query, so that a system's supervisor, or a test tool, can see whether a device is locked, in holdover or has lost the clock (§2.4) without access to the device itself. A device that implements domain 1 and has an ATDECC entity should answer the query.
+
+The query is an IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` / `VENDOR_UNIQUE_RESPONSE` exchange (IEEE 1722.1-2021 §9.6) under the MA-S of the AVB Lite Profile, with the sub-protocol identifier `0x00A`:
+
+| Bits  | Field | Value |
+|-------|-------|-------|
+| 47–12 | MA-S OUI | `0x8C1F6436C` |
+| 11–0  | Sub-protocol identifier | `0x00A` |
+
+On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 0A`.
+
+The command and the response both begin with the following fields after `protocol_id`:
+
+| Offset | Length | Field | Value |
+|--------|--------|-------|-------|
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 0; `command_type` is `0x0000`, GET_WORKING_CLOCK_STATUS |
+| 2 | 2 | `descriptor_type` | AVB_INTERFACE (`0x0009`) |
+| 4 | 2 | `descriptor_index` | The AVB_INTERFACE descriptor to which the status applies |
+
+The command carries no further fields. The response continues with the following fields:
+
+| Offset | Length | Field | Value |
+|--------|--------|-------|-------|
+| 6 | 1 | `flags` | Bit 0 RUNNING: domain 1 runs on the interface. Bit 1 GRANDMASTER: the device is the Working Clock grandmaster. Bit 2 AS_CAPABLE: `asCapable` is TRUE on the interface. Bit 3 LOCKED: the device follows the grandmaster, and its last Sync was valid. Bit 4 HOLDOVER: the device is in holdover. Bit 5 LOST: the holdover time has ended without a valid Sync. Bit 6 TIME_VALID: `working_clock_time` is valid. Bit 7 is zero |
+| 7 | 1 | `log_sync_interval` | Signed: the `logMessageInterval` of the domain 1 Sync messages that the interface receives, or sends as grandmaster |
+| 8 | 2 | `sync_sequence_id` | The `sequenceId` of the last Sync that the device accepted as valid |
+| 10 | 8 | `grandmaster_identity` | The clock identity of the Working Clock grandmaster |
+| 18 | 4 | `syncs_valid` | The number of Syncs accepted as valid |
+| 22 | 4 | `syncs_rejected` | The number of Syncs that the plausibility check rejected |
+| 26 | 4 | `holdover_count` | The number of times the device has entered holdover |
+| 30 | 4 | `lost_count` | The number of times the device has lost the clock |
+| 34 | 10 | `working_clock_time` | Working Clock time when the command arrived, as a PTP timestamp: 6 octets of seconds and 4 of nanoseconds. Valid when TIME_VALID is set |
+| 44 | 1 | `protocol_version` | The version of this query that the device implements: 1 |
+| 45 | 1 | reserved | 0 |
+
+- LOCKED, HOLDOVER and LOST are the states of §2.4, and at most one of them is set. A grandmaster sets none of them.
+- The counters count from the device's start, and wrap.
+- A response's `status` takes the values of IEEE 1722.1-2021 Table 7-141, under the same names. The values used are: SUCCESS; NOT_IMPLEMENTED when the device has no Working Clock status to give; and NO_SUCH_DESCRIPTOR for an interface that the entity does not have.
+- The `protocol_version` field counts changes to this query, and is separate from the version of this profile. A later version only adds fields at the end of the response, and a controller ignores fields that it does not know.
 
 ---
 
@@ -344,6 +387,7 @@ The IEEE standards already contain the following requirements. This profile adds
 | CORE-30 | As the Working Clock grandmaster, never steps while the clock is in use, changes its rate by no more than 1 ppm over any 1 s, and stays within ±100 ppm of nominal | §2.4 |
 | CORE-31 | Sets `asCapable` to TRUE after 2 successful Pdelay exchanges on each port that carries domain 1 | §2.2 |
 | CORE-32 | As an endpoint, checks each domain 1 Sync for plausibility, enters holdover after `syncReceiptTimeout` Sync intervals, counts the holdover time from the last valid Sync, and indicates holdover and loss of the clock | §2.4 |
+| CORE-33 | If it has an ATDECC entity, answers GET_WORKING_CLOCK_STATUS for each interface that carries domain 1 (recommended) | §2.5 |
 
 ---
 
@@ -371,6 +415,7 @@ This table relates each requirement of §2 to §4 to the IEEE standards. The las
 | Working Clock Sync at 7.8125 ms or 15.625 ms | §2.4 | None. Shorter than the default, within the range IEEE 802.1AS allows |
 | Working Clock grandmaster never steps, with rate limits | §2.4 | Addition. IEEE 802.1AS limits frequency offset (B.1.1) but not steps or the rate of change |
 | Plausibility check, holdover and loss of the Working Clock | §2.4 | Addition. The holdover time is counted from the last valid Sync |
+| Working Clock status query | §2.5 | Addition. A vendor-unique IEEE 1722.1 exchange; IEEE 802.1AS defines no such query |
 | MRP timer limits | §3.1 | Adds tolerances to the defaults of IEEE 802.1Q Table 10-7 |
 | LeaveTime of 5 s with an immediate Leave | §3.1 | Departs from IEEE 802.1Q Tables 10-7 and 10-4 where a device follows the recommendation |
 | Declarations split among several MRPDUs | §3.1 | None |
