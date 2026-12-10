@@ -145,8 +145,8 @@ The profile that uses the Working Clock states when it is in use. A grandmaster 
 **Integrity and holdover.**
 
 - An endpoint shall check each Sync of domain 1 for plausibility against its local oscillator before it uses it. By default, it rejects a Sync that departs by more than 5 µs from the time it expects, and a rate ratio outside ±200 ppm.
-- An endpoint enters holdover when no valid Sync has arrived for `syncReceiptTimeout` Sync intervals, 3 by default as in IEEE 802.1AS-2020. A Sync that the plausibility check rejects counts as missing. In holdover, the endpoint continues on its local oscillator.
-- The holdover time, 50 ms by default, is counted from the last valid Sync, not from the start of holdover, so that the endpoint runs on its local oscillator for no longer than that time whatever the Sync interval. This limits the drift of a 50 ppm crystal to 2.5 µs. With the default values, an endpoint enters holdover 23.4 ms after the last valid Sync at an interval of 7.8125 ms, or 46.9 ms at 15.625 ms, and the holdover time ends at 50 ms.
+- An endpoint shall enter holdover when no valid Sync has arrived for `syncReceiptTimeout` Sync intervals, 3 by default as in IEEE 802.1AS-2020. A Sync that the plausibility check rejects counts as missing. In holdover, the endpoint continues on its local oscillator.
+- The holdover time, 50 ms by default, shall be counted from the last valid Sync, not from the start of holdover, so that the endpoint runs on its local oscillator for no longer than that time whatever the Sync interval. This limits the drift of a 50 ppm crystal to 2.5 µs. With the default values, an endpoint enters holdover 23.4 ms after the last valid Sync at an interval of 7.8125 ms, or 46.9 ms at 15.625 ms, and the holdover time ends at 50 ms.
 - An endpoint shall indicate that it is in holdover, and, if synchronization has not returned when the holdover time ends, that the clock is lost. The profile that uses the Working Clock specifies how the endpoint indicates these states and what it does in them, and a controller can read them with the status query of §2.5.
 - A talker of a stream whose timestamps are in Working Clock time should set the `tu` bit while it is in holdover, and after any discontinuity of the Working Clock.
 - An endpoint whose PTP hardware clock runs free can expose Working Clock time as a linear mapping from its local clock, with a rate ratio and a discontinuity count, which avoids stepping or slewing the hardware clock (informative).
@@ -218,7 +218,7 @@ A device implements MRP, MSRP and MVRP as IEEE 802.1BA and IEEE 802.1Q require. 
 
 A device should implement both. A device that does not shall keep the LeaveTime of IEEE 802.1Q-2022 Table 10-7, and shall not use the 5 s LeaveTime without the immediate Leave: with the long LeaveTime alone, each withdrawal waits 5 s at every hop before it is passed on, and the talker keeps sending for that time.
 
-A device that implements the immediate Leave applies it to MSRP Talker and Listener attributes only, and not to MSRP Domain attributes or to MVRP. A device that stops a stream may send a Leave for its Domain attributes and declare them again shortly afterwards; with an immediate Leave, the port would be a boundary of the SRP domain in between, and every stream of the class through it would fail.
+A device that implements the immediate Leave shall apply it to MSRP Talker and Listener attributes only, and not to MSRP Domain attributes or to MVRP. A device that stops a stream may send a Leave for its Domain attributes and declare them again shortly afterwards; with an immediate Leave, the port would be a boundary of the SRP domain in between, and every stream of the class through it would fail.
 
 The immediate Leave is a recommendation and not a requirement because some bridges send a Leave for an attribute and declare it again shortly afterwards, as on a change of TSpec. A device with the immediate Leave then loses the registration briefly and the stream has to be admitted again, where the leave timer of IEEE 802.1Q would have covered the gap. A talker has lost its stream for 3 s in this way, after a bridge's Leave and a new declaration 190 ms apart (informative).
 
@@ -258,7 +258,7 @@ A bridge that filters by VLAN forwards a stream only to ports that are members o
 
 This section applies to every stream that is reserved with MSRP, whatever it carries and in any SR class. A bridge should reserve for a stream at least the bandwidth that the calculation below gives with step 2 included, so that its reservation is never less than what the talker's shaper lets through, and so that a frame shorter than the minimum Ethernet frame is counted at the size it has on the wire. For an SR class other than A and B, the class measurement interval is the one that the class defines (Robotics TSCF Streams Profile, §5). For a statically provisioned stream (§4), the same values are configured in the bridges instead of being declared.
 
-A talker declares each stream with a TSpec whose `MaxFrameSize` is the size of the stream's largest AVTPDU, header included, and whose `MaxIntervalFrames` is the largest number of frames that the stream sends in one class measurement interval of its SR class: 125 µs for Class A and 250 µs for Class B.
+A talker shall declare each stream with a TSpec whose `MaxFrameSize` is the size of the stream's largest AVTPDU, header included, and whose `MaxIntervalFrames` is the largest number of frames that the stream sends in one class measurement interval of its SR class: 125 µs for Class A and 250 µs for Class B.
 
 A talker shall shape each stream that is reserved with MSRP, and each SR class as a whole, with the credit-based shaper (IEEE 802.1Q-2022 §34.6.1). The profile that specifies a statically provisioned stream states how its talker shapes it, which may be by a schedule instead. A talker computes a stream's bandwidth as follows:
 
@@ -302,7 +302,7 @@ A listener is bound to a stream once it has been told which stream one of its st
 
 ### 4.2 Talker
 
-- A talker shall declare a Talker attribute for each stream output whose stream ID, destination address, VLAN and priority are valid. It declares the attribute at all times, or from the time a listener probes the stream output (§4.4) until 15 s after the last probe or the last registered Listener attribute.
+- A talker shall declare a Talker attribute for each stream output whose stream ID, destination address, VLAN and priority are valid. It shall declare the attribute at all times, or from the time a listener probes the stream output (§4.4) until 15 s after the last probe or the last registered Listener attribute.
 - A talker shall start sending a stream when it registers a Listener Ready or Listener Ready Failed attribute for it, and shall stop when it no longer registers one. It shall not wait for an ACMP command before it starts.
 
 A stream that is advertised but has no listener uses no bandwidth. It does use an entry in each bridge's MSRP tables, and it is declared again on every link each second, so a network with many idle stream outputs carries more MSRP traffic than one whose talkers advertise only when probed (informative).

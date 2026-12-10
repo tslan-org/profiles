@@ -53,9 +53,9 @@ The following points remain open in this draft:
 
 Every stream of this profile:
 
-- is a TSCF stream as defined in IEEE 1722-2016 §9.3 (`subtype` `0x05`), with `sv = 1`;
-- carries one or more ACF messages (IEEE 1722-2016 §9.4.1) in each AVTPDU, all of the one message type that its stream format lists;
-- is reserved in an SR class (§5) and connected with ACMP like any other stream.
+- shall be a TSCF stream as defined in IEEE 1722-2016 §9.3 (`subtype` `0x05`), with `sv = 1`;
+- shall carry one or more ACF messages (IEEE 1722-2016 §9.4.1) in each AVTPDU, all of the one message type that its stream format lists;
+- shall be reserved in an SR class (§5) and connected with ACMP like any other stream.
 
 NTSCF is not used. NTSCF has no presentation time, and IEEE 1722-2016 Annex I defines no stream format for it, so IEEE 1722.1 cannot describe an NTSCF stream (informative).
 
@@ -70,7 +70,7 @@ A TSCF stream may list up to four message types (IEEE 1722-2016 Annex I.2.7), bu
 
 ### 2.2 Sensor, Event and Setpoint Streams
 
-Sensor, event and setpoint streams carry values in `ACF_SENSOR` messages (IEEE 1722-2016 §9.4.10). Each message carries the values of one SENSOR_CLUSTER (this profile's §7.2), with its fields set as follows:
+Sensor, event and setpoint streams shall carry values in `ACF_SENSOR` messages (IEEE 1722-2016 §9.4.10). Each message shall carry the values of one SENSOR_CLUSTER (this profile's §7.2), with its fields set as follows:
 
 | Field | Value |
 |-------|-------|
@@ -83,13 +83,13 @@ Sensor, event and setpoint streams carry values in `ACF_SENSOR` messages (IEEE 1
 
 - **Sensor stream:** sent every sample period, whether or not the values have changed.
 - **Event stream:** sent only when the sensor talker detects an event, such as a contact, a slip or a threshold crossing. Each message carries the values that triggered it, and its `message_timestamp` gives the time at which the event happened. What counts as an event is set by the sensor talker's maker or through the sensor talker's CONTROL descriptors.
-- **Setpoint stream:** sent every control cycle. An actuator listener applies the values at the stream's presentation time (§4.1). Setpoint streams are suited to actuators that are driven by plain values, such as a joint position or a valve opening (informative).
+- **Setpoint stream:** sent every control cycle. An actuator listener shall apply the values at the stream's presentation time (§4.1). Setpoint streams are suited to actuators that are driven by plain values, such as a joint position or a valve opening (informative).
 
 Setpoint streams use `ACF_SENSOR` rather than `ACF_SENSOR_BRIEF` so that sensor, event and setpoint streams share one message type and one stream format (§7.1). As a result, setpoint streams carry 8 unused timestamp octets per message (informative).
 
 ### 2.3 Control Streams
 
-Control streams carry `ACF_GPC` messages (IEEE 1722-2016 §9.4.7). They are used for setpoints and replies that need more than plain values, such as gains, modes, flags and end-to-end protection.
+Control streams shall carry `ACF_GPC` messages (IEEE 1722-2016 §9.4.7). They are used for setpoints and replies that need more than plain values, such as gains, modes, flags and end-to-end protection.
 
 - The `gpc_msg_id` identifies the payload layout. It is an EUI-48 that the profile or maker defining the layout assigns from its own MA-L, MA-M or MA-S (IEEE 1722-2016 §9.4.7.2).
 - The defining profile or maker specifies the layout, its timing and any integrity checks. The Robotics Profile's joint arrays are one such layout.
@@ -101,10 +101,10 @@ Control streams carry `ACF_GPC` messages (IEEE 1722-2016 §9.4.7). They are used
 
 ### 3.1 Encoding
 
-The value formats of this profile carry each value as an IEEE 754 binary32 value in big-endian byte order, in the SI unit that the format specifies.
+The value formats of this profile shall carry each value as an IEEE 754 binary32 value in big-endian byte order, in the SI unit that the format specifies.
 
-- **Sensor and event streams:** a value that a sensor cannot provide for a sample, such as the value of an axis that is out of range, is sent as a quiet NaN, and a listener treats it as missing.
-- **Setpoint streams:** a motion controller does not send NaN. An actuator listener treats a NaN setpoint as invalid, and handles it in the same way as a setpoint lost with its frame.
+- **Sensor and event streams:** a value that a sensor cannot provide for a sample, such as the value of an axis that is out of range, shall be sent as a quiet NaN, and a listener treats it as missing.
+- **Setpoint streams:** a motion controller does not send NaN. An actuator listener shall treat a NaN setpoint as invalid, and shall handle it in the same way as a setpoint lost with its frame.
 - **Control streams:** NaN handling is specified by the defining profile; the Robotics Profile rejects a joint command that contains a NaN.
 - Vectors are expressed in the sensor's own right-handed coordinate frame, as documented by its maker (informative).
 
@@ -130,7 +130,7 @@ A value format is identified by an EUI-48, which is carried as the cluster forma
 
 The same formats are used in sensor, event and setpoint streams: for example, a joint position cluster in a setpoint stream carries target positions (informative).
 
-**Value counts.** For a format of 1 to 128 values, a talker keeps a cluster's `num_sensors` fixed while the stream is running. Value *i* belongs to the cluster's *i*th joint, taxel or point, in the order documented by the talker's maker. A listener uses the values at the indices it is configured to use, treats an index at or beyond `num_sensors` as missing, and ignores all other values. The IEEE 1722.1-2021 SENSOR_CLUSTER descriptor has no field for a value count, so motion controllers and actuator listeners learn the count from configuration or from the first message they receive (informative).
+**Value counts.** For a format of 1 to 128 values, a talker keeps a cluster's `num_sensors` fixed while the stream is running. Value *i* belongs to the cluster's *i*th joint, taxel or point, in the order documented by the talker's maker. A listener shall use the values at the indices it is configured to use, shall treat an index at or beyond `num_sensors` as missing, and shall ignore all other values. The IEEE 1722.1-2021 SENSOR_CLUSTER descriptor has no field for a value count, so motion controllers and actuator listeners learn the count from configuration or from the first message they receive (informative).
 
 ---
 
@@ -138,14 +138,14 @@ The same formats are used in sensor, event and setpoint streams: for example, a 
 
 ### 4.1 Presentation Time
 
-The `avtp_timestamp` of each AVTPDU is its presentation time (IEEE 1722-2016 §4.3.2), with `tv = 1`:
+The `avtp_timestamp` of each AVTPDU shall be its presentation time (IEEE 1722-2016 §4.3.2), with `tv = 1`:
 
 - **Sensor and event streams:** the acquisition time of the AVTPDU's values plus the stream's maximum transit time.
-- **Setpoint and control streams:** the time at which the actuator listener applies the values. The motion controller chooses this time, no earlier than the time at which it transmits the AVTPDU plus the maximum transit time.
+- **Setpoint and control streams:** the time at which the actuator listener applies the values. The motion controller shall choose this time, no earlier than the time at which it transmits the AVTPDU plus the maximum transit time.
 
 ### 4.2 Acquisition Time
 
-In sensor and event streams, the `message_timestamp` of each `ACF_SENSOR` message is the time at which the values were sampled, or at which the event happened, in nanoseconds of gPTP time, as given by IEEE 1722-2016 Equation (10). All the messages in one AVTPDU of a sensor stream have the same acquisition time (this profile's §6).
+In sensor and event streams, the `message_timestamp` of each `ACF_SENSOR` message shall be the time at which the values were sampled, or at which the event happened, in nanoseconds of gPTP time, as given by IEEE 1722-2016 Equation (10). All the messages in one AVTPDU of a sensor stream shall have the same acquisition time (this profile's §6).
 
 ### 4.3 Time Base
 
@@ -167,17 +167,17 @@ In addition to Classes A and B, IEEE 802.1Q-2022 defines SR classes C to G, whic
 |----------|-----------|--------------------|------------------------------------|---------|
 | C | 4 | 6 | 500 µs | Setpoint, control and event streams, and sensor streams that feed a control loop |
 
-- **Priority.** IEEE 802.1Q-2022 assigns default priorities only to Classes A and B, and leaves the priorities of the other SR classes to management (§35.2.2.9.2, §12.20.4). This profile's default priority for Class C is 6. A network may map Class C to another priority, provided that every station in the SRP domain uses the same priority (IEEE 802.1Q-2022 §35.1.4); such a network adjusts the queue mapping below to match. A talker takes the Class C priority from the Domain declaration it receives (IEEE 802.1Q-2022 §35.2.2.9.3), and uses priority 6 until it receives one.
-- **VLAN.** The SRclassVID of Class C is the SR VLAN, VID 2 by default. A talker likewise takes it from the Domain declaration (IEEE 802.1Q-2022 §35.2.2.9.4).
-- **Interval.** The Class C classMeasurementInterval of 500 µs is this profile's default. It is configured through IEEE 802.1Q-2022 §12.20.1, which defines default intervals only for Classes A (125 µs) and B (250 µs). The Domain declaration does not carry the interval, so a network that changes it sets the same value on every bridge and talker in the SRP domain. For example, a network can set the interval to its control cycle, so that a stream that sends one frame per cycle reserves exactly one frame per cycle. A talker counts its `MaxIntervalFrames` (this profile's §5.3) against that interval.
-- **Boundary ports.** A bridge port that is an SRP domain boundary port for Class C regenerates the Class C priority in received frames to priority 0, using its Priority Regeneration Override Table (IEEE 802.1Q-2022 §6.9.4, §12.20.3). IEEE 802.1Q-2022 Table 6-5 does the same by default for Classes A and B. As a result, frames from outside the SRP domain cannot use the Class C reservation.
-- **PICS.** A bridge or end station that supports Class C states this in its PICS, as IEEE 802.1Q-2022 requires for SR classes beyond Class B.
+- **Priority.** IEEE 802.1Q-2022 assigns default priorities only to Classes A and B, and leaves the priorities of the other SR classes to management (§35.2.2.9.2, §12.20.4). This profile's default priority for Class C is 6. A network may map Class C to another priority, provided that every station in the SRP domain uses the same priority (IEEE 802.1Q-2022 §35.1.4); such a network adjusts the queue mapping below to match. A talker shall take the Class C priority from the Domain declaration it receives (IEEE 802.1Q-2022 §35.2.2.9.3), and shall use priority 6 until it receives one.
+- **VLAN.** The SRclassVID of Class C is the SR VLAN, VID 2 by default. A talker shall likewise take it from the Domain declaration (IEEE 802.1Q-2022 §35.2.2.9.4).
+- **Interval.** The Class C classMeasurementInterval of 500 µs is this profile's default. It is configured through IEEE 802.1Q-2022 §12.20.1, which defines default intervals only for Classes A (125 µs) and B (250 µs). The Domain declaration does not carry the interval, so a network that changes it sets the same value on every bridge and talker in the SRP domain. For example, a network can set the interval to its control cycle, so that a stream that sends one frame per cycle reserves exactly one frame per cycle. A talker shall count its `MaxIntervalFrames` (this profile's §5.3) against that interval.
+- **Boundary ports.** A bridge port that is an SRP domain boundary port for Class C shall regenerate the Class C priority in received frames to priority 0, using its Priority Regeneration Override Table (IEEE 802.1Q-2022 §6.9.4, §12.20.3). IEEE 802.1Q-2022 Table 6-5 does the same by default for Classes A and B. As a result, frames from outside the SRP domain cannot use the Class C reservation.
+- **PICS.** A bridge or end station that supports Class C shall state this in its PICS, as IEEE 802.1Q-2022 requires for SR classes beyond Class B.
 
 If devices use different Class C intervals, only Class C streams are harmed, because the Class C shaper still bounds Class C traffic. If a bridge's interval is longer than a talker's, the bridge reserves too little bandwidth and delays the stream; if it is shorter, the bridge reserves more bandwidth than the stream uses (informative).
 
 Class C keeps control traffic with deadlines of 500 µs or less separate from the traffic of Classes A and B, whose latency bounds are 2 ms and 50 ms. Further SR classes, such as Classes D and E at priorities 5 and 4, are deferred until bench measurements show that they are needed. Until then, streams that do not need Class C use Class B or Class A (informative).
 
-**Queues.** Each port transmits from a set of queues, one per traffic class, and serves a higher queue before a lower one. In the default mapping for Classes A and B (IEEE 802.1Q-2022 Table 34-1), Classes A and B have the two highest queues, and priorities 7 and 6 are in unshaped queues below them. A bridge that supports Class C therefore also configures:
+**Queues.** Each port transmits from a set of queues, one per traffic class, and serves a higher queue before a lower one. In the default mapping for Classes A and B (IEEE 802.1Q-2022 Table 34-1), Classes A and B have the two highest queues, and priorities 7 and 6 are in unshaped queues below them. A bridge that supports Class C shall therefore also configure:
 
 - its Traffic Class Table (IEEE 802.1Q-2022 §12.6.3), so that priorities 7 and 6 are mapped to queues above those of Classes A and B, with a separate queue for each if the port has more than four queues; and
 - its Transmission Selection Algorithm Table (IEEE 802.1Q-2022 §12.20.2), so that the Class C queue uses the credit-based shaper, as every SR class does (IEEE 802.1Q-2022 §34.5).
@@ -199,8 +199,8 @@ On a port with eight queues, priorities 0, 1, 4 and 5 keep the queues that IEEE 
 
 **Four queues.** A port with four queues, such as a port on a network controller with four transmit queues, has one queue each for Classes C, A and B, and one more queue. On such a port, priority 7 shares the highest queue with Class C, much as IEEE 802.1Q-2022 Table 34-1 groups priorities together when a port has few queues. Class A has the next queue, then Class B, and priorities 0, 1, 4 and 5 share the lowest queue. The following rules apply to this arrangement:
 
-- the bridge polices priority 7 traffic on ingress to the rate and burst set by the profile that uses priority 7, and adds that rate to the Class C idle slope, so that Class C keeps its reservation and Classes A and B keep their latency bounds; and
-- a port with more than four queues keeps priorities 7 and 6 in separate queues.
+- the bridge shall police priority 7 traffic on ingress to the rate and burst set by the profile that uses priority 7, and shall add that rate to the Class C idle slope, so that Class C keeps its reservation and Classes A and B keep their latency bounds; and
+- a port with more than four queues shall keep priorities 7 and 6 in separate queues.
 
 This arrangement delays priority 7 frames. Instead of being sent ahead of Class C frames, priority 7 frames wait behind any Class C frames already queued, and they also wait for the shaper's credit. Each 676-octet AVTPDU (this profile's §6) queued ahead of a priority 7 frame adds about 57 µs at 100 Mb/s and 6 µs at 1 Gb/s, and each full-size frame adds about 123 µs at 100 Mb/s. A safety profile that needs a tighter bound for priority 7 uses ports with more than four queues (informative).
 
@@ -210,7 +210,7 @@ This profile leaves priority 7 for safety profiles to use, for example for the R
 
 **Sharing a port with Classes A and B.** Class C is queued above Classes A and B, so Class C traffic adds to the interference that Class A and Class B frames experience at each hop (IEEE 802.1Q-2022 Annex L.3). On a port that carries Class A or Class B streams:
 
-- the bridge keeps the total bandwidth reserved for Classes A, B and C within 75% of the port's transmit rate, through the deltaBandwidth of each class (IEEE 802.1Q-2022 §34.3); and
+- the bridge shall keep the total bandwidth reserved for Classes A, B and C within 75% of the port's transmit rate, through the deltaBandwidth of each class (IEEE 802.1Q-2022 §34.3); and
 - a network that carries Class A streams checks that Class A stays within its 2 ms latency bound over the most hops that a Class A stream crosses, taking into account the largest bursts that Class C and priority 7 can send. The Robotics Profile's §3.2 calculates one such case and obtains about 48 µs per hop on a 1 Gb/s trunk (informative).
 
 ### 5.2 Choosing a Class
@@ -222,13 +222,13 @@ A talker learns which SR classes are available on its port from the MSRP Domain 
 
 For Class B, a talker sets the CLASS_B flag in its STREAM_INFO as usual.
 
-**Failure along the path.** A Class C reservation requires every bridge between the talker and the listener to support Class C. If a bridge does not, as at an SRP domain boundary for Class C, MSRP turns the Talker Advertise into a Talker Failed (IEEE 802.1Q-2022 §35.2.2.8.7, with failure codes in Table 46-15), listeners declare Listener Asking Failed (IEEE 802.1Q-2022 §35.1.2.2), and the stream is not forwarded. A talker that receives only Listener Asking Failed declarations for a Class C stream withdraws the stream and declares it again in Class A.
+**Failure along the path.** A Class C reservation requires every bridge between the talker and the listener to support Class C. If a bridge does not, as at an SRP domain boundary for Class C, MSRP turns the Talker Advertise into a Talker Failed (IEEE 802.1Q-2022 §35.2.2.8.7, with failure codes in Table 46-15), listeners declare Listener Asking Failed (IEEE 802.1Q-2022 §35.1.2.2), and the stream is not forwarded. A talker that receives only Listener Asking Failed declarations for a Class C stream shall withdraw the stream and declare it again in Class A.
 
 IEEE 1722.1-2021 STREAM_INFO can signal only Classes A and B, and a CLASS_B flag of 0 means Class A, so an ATDECC controller shows a Class C stream as a Class A stream. On the wire, the stream still uses the Class C priority, taken from the Domain declaration (informative).
 
 ### 5.3 Reservation
 
-A talker declares each stream's TSpec as defined in IEEE 802.1Q-2022 §35.2.2.8.4: `MaxFrameSize` is the size of the stream's largest AVTPDU, and `MaxIntervalFrames` is the largest number of AVTPDUs that the talker sends for the stream in one classMeasurementInterval, with a minimum of 1. An event stream reserves bandwidth for its highest event rate.
+A talker shall declare each stream's TSpec as defined in IEEE 802.1Q-2022 §35.2.2.8.4: `MaxFrameSize` is the size of the stream's largest AVTPDU, and `MaxIntervalFrames` is the largest number of AVTPDUs that the talker sends for the stream in one classMeasurementInterval, with a minimum of 1. A talker shall reserve bandwidth for an event stream's highest event rate.
 
 Because `MaxIntervalFrames` is at least 1, a stream whose frame period is longer than its class's classMeasurementInterval reserves more bandwidth than it uses. The example below is a 1 kHz IMU stream with two clusters, linear acceleration and angular velocity, which has 72-octet AVTPDUs and 114 octets per frame on the wire (informative):
 
@@ -248,9 +248,9 @@ If streams need to run before MSRP has converged, as at a robot's power-on, brid
 
 ## 6. Packing
 
-- **One frame per sample instant.** A sensor talker puts all the clusters that it samples at the same instant and at the same rate into one AVTPDU, with one `ACF_SENSOR` message per cluster. Clusters sampled at different rates go in different streams.
-- **Streams per device and rate.** A sensor talker sends one sensor stream for each sampling rate it uses, not one stream per sensor.
-- **Control per actuator group.** A motion controller sends one setpoint or control stream for each group of actuators that act together, such as a limb, rather than one stream for all actuators. Within the stream, each actuator uses its own clusters or slots.
+- **One frame per sample instant.** A sensor talker shall put all the clusters that it samples at the same instant and at the same rate into one AVTPDU, with one `ACF_SENSOR` message per cluster. Clusters sampled at different rates go in different streams.
+- **Streams per device and rate.** A sensor talker shall send one sensor stream for each sampling rate it uses, not one stream per sensor.
+- **Control per actuator group.** A motion controller shall send one setpoint or control stream for each group of actuators that act together, such as a limb, rather than one stream for all actuators. Within the stream, each actuator uses its own clusters or slots.
 - **Size.** An AVTPDU should not exceed 676 octets. This limit keeps forwarding time short on 100 Mb/s links. If a profile adds a CRC-32C end-to-end check, the limit also keeps that check at Hamming distance 6 (up to 5,243 data bits); the Robotics Profile adds such a check over its payload and 14 octets of header and implicit identifier.
 - **Small frames.** An AVTPDU shorter than 42 octets, such as one carrying a single cluster of one value, is padded to the minimum size of a tagged Ethernet frame in any case, so packing a second small cluster into it adds little to the frame's length on the wire (informative).
 
@@ -262,19 +262,19 @@ Each frame of a sensor stream carries about 66 octets of Ethernet and TSCF overh
 
 ### 7.1 Stream Formats
 
-A STREAM_OUTPUT or STREAM_INPUT of this profile lists the TSCF stream format defined in IEEE 1722-2016 Annex I.2.7, with `m = 0`, `t0v = 1`, `type_0` set to `ACF_SENSOR` or `ACF_GPC`, and the other types marked as not valid.
+A STREAM_OUTPUT or STREAM_INPUT of this profile shall list the TSCF stream format defined in IEEE 1722-2016 Annex I.2.7, with `m = 0`, `t0v = 1`, `type_0` set to `ACF_SENSOR` or `ACF_GPC`, and the other types marked as not valid.
 
 ### 7.2 Clusters
 
-Each stream's contents are described by SENSOR_CLUSTERs (IEEE 1722.1-2021 §7.2.18) of the stream's STREAM_PORT_OUTPUT or STREAM_PORT_INPUT:
+Each stream's contents shall be described by SENSOR_CLUSTERs (IEEE 1722.1-2021 §7.2.18) of the stream's STREAM_PORT_OUTPUT or STREAM_PORT_INPUT:
 
-- `current_format` is a vendor-defined sensor cluster format (IEEE 1722.1-2021 §7.3.12.2, Figure 7-26), with `v = 1`, `type = 0`, the reserved bits set to 0, and `format_eui48` set to the cluster's value format (this profile's §3.2) or, for a control stream, to the stream's `gpc_msg_id` (this profile's §2.3).
-- `current_sampling_rate` is the cluster's rate (IEEE 1722.1-2021 §7.3.1) or, for an event stream, its highest event rate.
+- `current_format` shall be a vendor-defined sensor cluster format (IEEE 1722.1-2021 §7.3.12.2, Figure 7-26), with `v = 1`, `type = 0`, the reserved bits set to 0, and `format_eui48` set to the cluster's value format (this profile's §3.2) or, for a control stream, to the stream's `gpc_msg_id` (this profile's §2.3).
+- `current_sampling_rate` shall be the cluster's rate (IEEE 1722.1-2021 §7.3.1) or, for an event stream, its highest event rate.
 - The `object_name` or `localized_description` states what the cluster measures or drives, such as "left wrist force/torque" (informative).
 
 ### 7.3 Mapping
 
-A SENSOR_MAP (IEEE 1722.1-2021 §7.2.21), or GET_SENSOR_MAP for dynamic mappings (IEEE 1722.1-2021 §7.4.50), maps each cluster to its stream. In each mapping, `mapping_stream_signal` is the `sensor_group` of the cluster's `ACF_SENSOR` messages, so it is in the range 0 to 63 even though the field is 16 bits wide; for a control stream, it is 0.
+A SENSOR_MAP (IEEE 1722.1-2021 §7.2.21), or GET_SENSOR_MAP for dynamic mappings (IEEE 1722.1-2021 §7.4.50), shall map each cluster to its stream. In each mapping, `mapping_stream_signal` shall be the `sensor_group` of the cluster's `ACF_SENSOR` messages, so it is in the range 0 to 63 even though the field is 16 bits wide; for a control stream, it shall be 0.
 
 ### 7.4 Connection
 

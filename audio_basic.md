@@ -51,7 +51,7 @@ Talkers and listeners shall carry audio in streams of the following sizes: 2 cha
 
 Each frame of a stream shall fit in one Ethernet frame, with an AVTPDU of at most 1500 octets, so a stream size is required in an SR class only if its frames fit. At 48 kHz, a Class B frame holds up to 30 channels and a Class A frame up to 61. The 32-channel stream is therefore Class A only, and no larger stream size fits in either class.
 
-Channels are always assigned from the lowest channel number up. Any unused channels in the stream are left empty.
+Channels shall be assigned from the lowest channel number up. Any unused channels in the stream shall be left empty.
 
 Every talker and listener shall support both the 2-channel and the 8-channel stream in each SR class it supports, however many channels it has, so that a stereo device and an 8-channel device can always connect. A device that supports a larger stream size shall also support every smaller size in the table above. Which of its channels a device carries in a smaller stream is left to the implementer.
 
