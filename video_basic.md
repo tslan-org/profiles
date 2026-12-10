@@ -2,7 +2,7 @@
 
 This tsLAN profile specifies the basic requirements for video streaming compatibility: video without content protection, up to 1080p at 30 frames per second.
 
-Talkers and listeners of this profile must also meet the AVB Core Profile, which specifies how they synchronize, reserve bandwidth and connect their streams.
+Talkers and listeners of this profile shall also meet the AVB Core Profile, which specifies how they synchronize, reserve bandwidth and connect their streams.
 
 Version: 1.0-draft
 
@@ -10,11 +10,11 @@ Version: 1.0-draft
 
 ## 1. Stream Formats
 
-Every talker and listener must support MJPEG, so any talker and any listener share at least one format. H.264 is optional: talkers should offer it in addition to MJPEG, and listeners may accept it.
+Every talker and listener shall support MJPEG, so any talker and any listener share at least one format. H.264 is optional: talkers should offer it in addition to MJPEG, and listeners may accept it.
 
 | Format | Talkers | Listeners |
 |--------|---------|-----------|
-| MJPEG | Must offer | Must accept |
+| MJPEG | Shall offer | Shall accept |
 | H.264 | Should offer | May accept |
 
 In both formats, video is progressive, at up to 30 frames per second, without content protection.
@@ -29,13 +29,13 @@ MJPEG is the easier format for a listener to decode, while H.264 needs a fractio
 | Payload | JPEG as carried by RFC 2435: baseline sequential DCT with the standard Huffman tables |
 | Sampling | Type 0 (4:2:2) or type 1 (4:2:0), RFC 2435 §4.1 |
 
-A talker may send either type, and listeners must accept both. Types 64 and 65, which are types 0 and 1 with restart markers, are optional: a talker sends them only to a listener that lists them among its stream formats.
+A talker may send either type, and listeners shall accept both. Types 64 and 65, which are types 0 and 1 with restart markers, are optional: a talker sends them only to a listener that lists them among its stream formats.
 
-Talkers include the quantization tables in the first AVTPDU of every frame, with a Q value from 128 to 255 and a non-zero Length (RFC 2435 §3.1.8 and §4.2), so that a listener can decode the first complete frame it receives. Listeners must also accept a Q value from 1 to 99, for which RFC 2435 §4.2 specifies how to compute the tables.
+Talkers include the quantization tables in the first AVTPDU of every frame, with a Q value from 128 to 255 and a non-zero Length (RFC 2435 §3.1.8 and §4.2), so that a listener can decode the first complete frame it receives. Listeners shall also accept a Q value from 1 to 99, for which RFC 2435 §4.2 specifies how to compute the tables.
 
-Samples are full-range YCbCr as defined by JFIF (ITU-T T.871), which is what JPEG encoders and decoders assume unless told otherwise.
+Samples are full-range YCbCr as defined by JFIF (ITU-T T.871), which is what JPEG encoders and decoders assume by default.
 
-Each JPEG frame is decoded independently, so a lost AVTPDU affects only its own frame, not the frames that follow (informative).
+Each JPEG frame is decoded independently, so a lost AVTPDU affects only its own frame (informative).
 
 ### 1.2 H.264
 
@@ -47,7 +47,7 @@ Each JPEG frame is decoded independently, so a lost AVTPDU affects only its own 
 | Level | 4.0 or lower: 1080p at 30 frames per second requires 4.0, and 720p requires only 3.1 |
 | Sampling | 4:2:0, 8 bits per sample |
 
-A listener that accepts H.264 must decode every H.264 stream this profile allows: Constrained Baseline up to level 4.0, at either picture size. The H.264 stream format does not identify the profile, level or picture size (§5), so a listener cannot advertise support for only some of these streams.
+A listener that accepts H.264 shall decode every H.264 stream this profile allows: Constrained Baseline up to level 4.0, at either picture size. The H.264 stream format does not identify the profile, level or picture size (§5), so a listener cannot advertise support for only some of these streams.
 
 Any H.264 decoder for the Baseline, Main or High profile can decode Constrained Baseline. Constrained Baseline has no B pictures, so pictures arrive in display order (informative).
 
@@ -55,7 +55,7 @@ A talker sends its sequence and picture parameter sets in the stream before ever
 
 A talker either sends BT.709 limited-range colour, the usual choice for HD, or describes its colour in the stream's VUI (ITU-T H.264 Annex E). Where the stream includes such a description, the listener follows it.
 
-In H.264, a lost AVTPDU can corrupt every picture up to the next IDR picture, whereas in MJPEG it affects only one frame (informative).
+In H.264, a lost AVTPDU can corrupt every picture up to the next IDR picture (informative).
 
 ---
 
@@ -68,17 +68,17 @@ Video is sent in the following picture sizes, with square pixels:
 | 720p | 1280 × 720 | 160, 90 |
 | 1080p | 1920 × 1080 | 240, 135 |
 
-**MJPEG.** Every talker and listener must support 720p, so any talker and any listener share at least one picture size. A talker that offers 1080p must also offer 720p, and a listener that accepts 1080p must also accept 720p. Other sizes are optional.
+**MJPEG.** Every talker and listener shall support 720p, so any talker and any listener share at least one picture size. A talker that offers 1080p shall also offer 720p, and a listener that accepts 1080p shall also accept 720p. Other sizes are optional.
 
-**H.264.** A talker sends 720p or 1080p, and a listener that accepts H.264 must decode both. As H.264 encoders usually do, a talker codes a 1080p picture as 1920 × 1088 and crops it to 1080 lines in the sequence parameter set.
+**H.264.** A talker sends 720p or 1080p, and a listener that accepts H.264 shall decode both. As H.264 encoders usually do, a talker codes a 1080p picture as 1920 × 1088 and crops it to 1080 lines in the sequence parameter set.
 
-A listener handles each frame at the picture size it was sent in, and scales it to its display as it sees fit.
+A listener handles each frame at the picture size it was sent in, and scales it to its display as it chooses.
 
 ---
 
 ## 3. SR Class
 
-Talkers and listeners must support SR Class B. SR Class A is optional.
+Talkers and listeners shall support SR Class B. SR Class A is optional.
 
 A talker spreads each frame over as much as one frame period (§4), far longer than Class A's 2 ms latency, so Class A offers video little benefit (informative).
 
@@ -90,9 +90,9 @@ Each AVTPDU is at most 1500 octets (IEEE 1722-2016 §4.4.4.10) and carries data 
 
 **MJPEG.** A talker fragments each JPEG frame in order, as RFC 2435 specifies (IEEE 1722-2016 §8.4.4). It sets the M bit in the frame's last AVTPDU (§8.4.2.3), and sets `tv` and the presentation time in that AVTPDU only (§8.4.2.2).
 
-**H.264.** A talker packetizes each access unit, which is one video frame, in the non-interleaved mode of RFC 6184 (its §6.3), using single NAL unit packets, STAP-A and FU-A, in decoding order. Listeners must accept all three packet types. Talkers do not use STAP-B, MTAP or FU-B, the packet types of the interleaved mode, even though IEEE 1722-2016 §8.5.4 allows them. A talker sets the M bit in the access unit's last AVTPDU (§8.5.2.4). It sets `tv` and the presentation time in each AVTPDU that ends a NAL unit (§8.5.2.2), with the same presentation time for every NAL unit of the access unit. It sets `ptv` and `h264_timestamp`, RFC 6184's 90 kHz timestamp, in every AVTPDU (§8.5.2.3 and §8.5.3.1).
+**H.264.** A talker packetizes each access unit, which is one video frame, in the non-interleaved mode of RFC 6184 (its §6.3), using single NAL unit packets, STAP-A and FU-A, in decoding order. Listeners shall accept all three packet types. Talkers do not use STAP-B, MTAP or FU-B, the packet types of the interleaved mode, even though IEEE 1722-2016 §8.5.4 allows them. A talker sets the M bit in the access unit's last AVTPDU (§8.5.2.4). It sets `tv` and the presentation time in each AVTPDU that ends a NAL unit (§8.5.2.2), with the same presentation time for every NAL unit of the access unit. It sets `ptv` and `h264_timestamp`, RFC 6184's 90 kHz timestamp, in every AVTPDU (§8.5.2.3 and §8.5.3.1).
 
-**Reservation.** A video stream reserves at most one AVTPDU of up to 1500 octets per Class B interval, that is, a `MaxIntervalFrames` of 1 and a `MaxFrameSize` of at most 1500, about 49 Mb/s on the wire. A talker may reserve less, and should do so at 720p. Listeners must accept any stream within this reservation.
+**Reservation.** A video stream reserves at most one AVTPDU of up to 1500 octets per Class B interval, that is, a `MaxIntervalFrames` of 1 and a `MaxFrameSize` of at most 1500, about 49 Mb/s on the wire. A talker may reserve less, and should do so at 720p. Listeners shall accept any stream within this reservation.
 
 **Pacing.** A talker sends no more AVTPDUs in each Class B interval than its reservation allows, so it spreads each video frame across the frame period rather than sending it in a burst (IEEE 1722-2016 §8.1). It limits each frame to the data its reservation can carry in one frame period, reducing picture quality where necessary. At 30 frames per second and the largest reservation, the limit is about 195,000 octets of video data per frame. In H.264 the limit also applies to IDR pictures, which are the largest.
 
@@ -108,7 +108,7 @@ A talker lists each format it offers among the formats of its STREAM_OUTPUT desc
 
 The MJPEG stream format (Annex I.2.5.2) encodes the RFC 2435 type, and the width and height in RFC 2435's 8-pixel units. A listener therefore lists both types at each picture size it accepts.
 
-The H.264 stream format (Annex I.2.5.3) identifies only the format itself, with no profile, level or picture size. A talker that lists it sends only streams this profile allows, and a listener that lists it must decode all of them, taking the picture size from the sequence parameter set.
+The H.264 stream format (Annex I.2.5.3) identifies only the format itself, with no profile, level or picture size. A talker that lists it sends only streams this profile allows, and a listener that lists it shall decode all of them, taking the picture size from the sequence parameter set.
 
 Neither stream format includes the frame rate. A talker reports its frame rate as the current sampling rate of its VIDEO_CLUSTER descriptor (IEEE 1722.1-2021 §7.2.17), and its content protection as NONE (Table 7-131).
 

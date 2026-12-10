@@ -37,7 +37,7 @@ A station recovers grandmaster time in one of two modes, never in both at once. 
 | IEEE 802.1AS port | Yes, with asCapable set as IEEE 802.1AS-2020 §12.4 specifies | No: asCapable is FALSE (§2.4) |
 | Typical accuracy | Within about a microsecond | About a millisecond, limited by the gap between the access point's captures of its two clocks |
 
-The two modes cannot be combined by converting FTM timestamps to grandmaster time through the beacon's TSF mapping. FTM's `t1` and `t4` are taken from the responder's FTM counter, which counts in picoseconds, is 48 bits wide on the wire, and wraps every 281.475 s. The TSF is a different clock with a different epoch. A station that treated the two as one clock ended up 47,243 s off once the TSF grew past the FTM counter's range. FTM's `t1` can be converted to grandmaster time only through the IEEE 802.1AS-2020 §12.7 element in the FTM frame itself, or through a mapping from gPTP time to the FTM counter made in hardware at the access point. That is Mode A.
+The two modes cannot be combined by converting FTM timestamps to grandmaster time through the beacon's TSF mapping. FTM's `t1` and `t4` are taken from the responder's FTM counter, which counts in picoseconds, is 48 bits wide on the wire, and wraps every 281.475 s. The TSF is a different clock with a different epoch. A station that treated the two as one clock was in error by 47,243 s once the TSF grew past the FTM counter's range. FTM's `t1` can be converted to grandmaster time only through the IEEE 802.1AS-2020 §12.7 element in the FTM frame itself, or through a mapping from gPTP time to the FTM counter made in hardware at the access point. That is Mode A.
 
 ### 2.2 Announce and Signaling, Both Modes
 
@@ -47,7 +47,7 @@ Neither the beacon element nor FTM carries the grandmaster's priority, clock qua
 
 Mode A is IEEE 802.1AS-2020 §12, running over Fine Timing Measurement or, if both ends support it, over Timing Measurement (IEEE 802.1AS-2020 §12.3). The access point fills the §12.7 element in its FTM or TM frames from a coherent snapshot taken in its transmit path, without blocking. Over TM, asCapable does not depend on burst parameters (IEEE 802.1AS-2020 §12.4 c) 1)). Implementations running over FTM identified the following points:
 
-- **Timestamps.** All four timestamps are in picoseconds. `t1`, the departure of the FTM frame, and `t4`, the arrival of its acknowledgement, are taken from the responder's FTM counter, which is 48 bits wide on the wire. Compare and subtract them modulo 2^48; otherwise a wrap of the counter looks like a step backward. `t2` and `t3` are taken from the initiator's counter.
+- **Timestamps.** All four timestamps are in picoseconds. `t1`, the departure of the FTM frame, and `t4`, the arrival of its acknowledgement, are taken from the responder's FTM counter, which is 48 bits wide on the wire. They are compared and subtracted modulo 2^48; otherwise a wrap of the counter looks like a step backward. `t2` and `t3` are taken from the initiator's counter.
 - **Pairing.** The Follow_Up in the element describes `t1` of the previous measurement, with `correctionField` = rateRatio × (`t1` − the upstream transmit time) + the upstream correction (IEEE 802.1AS-2020 §12.5.1.4.6). The Follow_Up is paired with its measurement by the FTM dialog token; its `sequenceId` is taken from the port's own counter.
 - **The station's reference.** The station pairs `preciseOriginTimestamp` + `correctionField` + (RTT ÷ 2) × rateRatio with its local `t2`.
 - **Round trip.** The neighbor rate is derived from the first and last `t1` of a burst against the corresponding `t2`. RTT = (`t4` − `t1`) − (`t3` − `t2`) × rate, which also corrects the turnaround time for the relative rate of the two clocks (−53 ppm over a 104 µs turnaround is −5.5 ns). The quartet with the lowest RTT is used. An entry is discarded if its RTT is below zero or above 2 µs, if its response or turnaround time is above 1 ms, or if it has no single matching element.
@@ -88,8 +88,8 @@ Earlier drafts published the IEEE 802.1AS-2020 §12.7 element unchanged, with th
 
 If the access point runs an FTM responder (§2.5), the station measures the link delay with FTM, for example with a burst of 16 frames every 200 ms. In Mode B, FTM timestamps are never used as time samples.
 
-- At distances below about a metre, the true round trip is about zero, and the computed round trip comes out at or below zero. A link delay clamped to zero in this case is acceptable.
-- A small negative round trip can arrive as a two's complement value in an unsigned field. Filter on the signed value being positive, not on the value being neither zero nor all ones.
+- At distances below about a metre, the true round trip is about zero, and the computed round trip is at or below zero. A link delay clamped to zero in this case is acceptable.
+- A small negative round trip can arrive as a two's complement value in an unsigned field. The station filters on the signed value being positive, not on the value being neither zero nor all ones.
 - An invalid measurement is never used as a sample. On any other failure, the station keeps the last good link delay.
 
 Without FTM, the station assumes a fixed link delay. Sub-microsecond phase accuracy is then not to be expected.
@@ -129,13 +129,13 @@ When a platform can place vendor elements in FTM or TM frames and map the counte
 
 ## 3. Stream Transport Addressing over Wi-Fi
 
-802.11 penalizes group addressed data frames in both directions. On the downlink, they are buffered to the DTIM beacon cycle and are neither acknowledged nor retried (IEEE 802.11 10.3.6). On the uplink, embedded drivers commonly throttle them, regardless of what the standard allows. Measured on a representative embedded platform with 234-byte stream frames, group addressing delivered roughly 400 packets per second downlink and 320 uplink, against 8300 and 4800 with individual addressing. The group addressed rates are below the 4000 packets per second that one Class B stream requires. Every serious WLAN vendor converts multicast to unicast for exactly this reason, and RFC 9119 documents the problem as inherent to 802.11.
+802.11 penalizes group addressed data frames in both directions. On the downlink, they are buffered to the DTIM beacon cycle and are neither acknowledged nor retried (IEEE 802.11 10.3.6). On the uplink, embedded drivers commonly throttle them, regardless of what the standard allows. Measured on a representative embedded platform with 234-byte stream frames, group addressing delivered roughly 400 packets per second downlink and 320 uplink, against 8300 and 4800 with individual addressing. The group addressed rates are below the 4000 packets per second that one Class B stream requires. WLAN vendors convert multicast to unicast for this reason, and RFC 9119 documents the problem as inherent to 802.11.
 
-The rules below give behavior equivalent to DMS, but they are not IEEE 802.11 DMS: real DMS wraps the group addressed MSDU in an individually addressed A-MSDU and is negotiated with Action frames. If 802.11aa DMS/GCR is actually available, it satisfies this section.
+The rules below give behavior equivalent to DMS, but they are not IEEE 802.11 DMS: DMS wraps the group addressed MSDU in an individually addressed A-MSDU and is negotiated with Action frames. If 802.11aa DMS/GCR is available, it satisfies this section.
 
 ### 3.1 General Rule
 
-Stream data frames on the WLAN shall be individually addressed in both directions. This does not affect stream identity: the AVTP `stream_id` is carried in every stream AVTPDU (IEEE 1722 4.4.4.8) and remains the stream's identity end to end. The destination MAC address on the wireless hop serves only as transport addressing, exactly as in AVB Lite unicast transport.
+Stream data frames on the WLAN shall be individually addressed in both directions. This does not affect stream identity: the AVTP `stream_id` is carried in every stream AVTPDU (IEEE 1722 4.4.4.8) and remains the stream's identity end to end. The destination MAC address on the wireless hop is only transport addressing, exactly as in AVB Lite unicast transport.
 
 ### 3.2 Bridge (AP) Downlink Translation
 
@@ -143,7 +143,7 @@ For streams flowing from the wired side to the wireless side, the bridge shall r
 
 1. The mapping is derived entirely from SRP state that the bridge already holds. The Talker Advertise maps `stream_id` to the advertised destination address, and the Listener Ready received on the wireless port maps `stream_id` to the declaring station's MAC address, which is taken from the MRPDU source address because the Listener attribute itself carries only a StreamID. IEEE 802.1Q 35.2.2.8.3 guarantees one stream per destination address, so the advertised DA is a valid lookup key at forwarding time.
 2. SRP and ATDECC state on the wired side is not modified. Upstream devices continue to see the advertised MAAP destination address, together with the stream's ID and VLAN ID.
-3. Multiple wireless listeners on one stream each receive their own unicast copy, up to a fan-out limit defined by the bridge. Beyond that limit, the bridge shall not switch to group addressing on the wireless port, because doing so would reduce delivery to every listener below a single stream's rate. Additional listeners are simply not served, and the condition should be made observable (§5).
+3. Multiple wireless listeners on one stream each receive their own unicast copy, up to a fan-out limit defined by the bridge. Beyond that limit, the bridge shall not switch to group addressing on the wireless port, because doing so would reduce delivery to every listener below a single stream's rate. Additional listeners are not served, and the condition should be made observable (§5).
 4. A group addressed stream frame with no resolved listener mapping may be forwarded unchanged as a compatibility fallback.
 
 ### 3.3 Wireless Talker Targeting
@@ -165,13 +165,13 @@ A wireless listener shall accept stream frames whose destination address is eith
 
 The re-addressing above applies to stream data frames. ATDECC's ADP and AECP frames cross the wireless hop unchanged, as they cross any bridge: ADP frames, group addressed to `91:E0:F0:01:00:00`, stay group addressed, and AECP frames stay individually addressed. Their rate, a few frames a second for each entity, is well within the rate at which 802.11 delivers group addressed frames, and an advertisement lost on the air is repeated within seconds. gPTP over the hop is as specified in §2, and the access point takes part in MRP on its wireless port as a bridge does on any port.
 
-ACMP needs more. ACMP frames are also group addressed, and a group addressed frame sent toward a station is neither acknowledged nor retried (§3). A controller tries an ACMP command only twice, so over a busy hop a connect or disconnect can fail outright. The access point therefore also sends each ACMP frame that it forwards toward its wireless port as an individually addressed copy to the station that runs the entity the frame is for:
+ACMP frames are also group addressed, and a group addressed frame sent toward a station is neither acknowledged nor retried (§3). A controller tries an ACMP command only twice, so over a busy hop a connect or disconnect can fail outright. The access point therefore also sends each ACMP frame that it forwards toward its wireless port as an individually addressed copy to the station that runs the entity the frame is for:
 
 - for a CONNECT_TX, DISCONNECT_TX, GET_TX_STATE or GET_TX_CONNECTION command, the talker;
 - for a CONNECT_RX, DISCONNECT_RX or GET_RX_STATE command, the listener;
 - for a CONNECT_TX or DISCONNECT_TX response, the listener, and for any other response, the controller.
 
-The access point learns which station runs an entity from the source address of that entity's ADP advertisements on the wireless port. The group addressed frame is sent as well, for stations that monitor ACMP. A station accepts ACMP frames addressed to its own address as well as those addressed to `91:E0:F0:01:00:00`. If it receives the same command twice, as identified by its controller and `sequence_id`, it answers only once. ACMP frames that a station sends go to the access point individually addressed on the air, and are acknowledged and retried, as all of a station's frames are. With these measures, a controller on the wired side discovers, reads and connects wireless entities just as it does wired ones.
+The access point learns which station runs an entity from the source address of that entity's ADP advertisements on the wireless port. The group addressed frame is sent as well, for stations that monitor ACMP. A station accepts ACMP frames addressed to its own address as well as those addressed to `91:E0:F0:01:00:00`. If it receives the same command twice, as identified by its controller and `sequence_id`, it answers only once. ACMP frames that a station sends go to the access point individually addressed on the air, and are acknowledged and retried, as all of a station's frames are.
 
 ### 3.6 Stream Class
 
@@ -210,7 +210,7 @@ The access point admits streams toward its wireless port by SRP, as a bridge doe
 
 If a stream's first listener station would not fit, the access point declares Talker Failed with `insufficient_bandwidth` toward the wireless port. A further listener station that would not fit is not served, like a listener beyond the fan-out limit (§3.2), and is counted in `listeners_unserved`. In the listener declaration that it passes upstream, the access point counts a listener station that it does not serve as AskingFailed, whatever the station declares, and it sends that station no stream frames. Implementations should log the basis for admission and every rejection, so that a failure relayed from upstream can be distinguished from a local decision.
 
-**Class A.** The access point admits Class A toward its wireless port, subject to the same checks, only if it delivers at least 12000 individually addressed frames a second, and only while CLASS_A_ALLOWED is set (§5.2); otherwise, it declares Talker Failed with `insufficient_bandwidth_for_traffic_class`. A rate of 12000 frames a second gives a frame budget of 9000, which holds one Class A stream with a quarter of the rate left to best-effort traffic. CLASS_A_ALLOWED is clear by default, because IEEE 802.1BA excludes Class A over 802.11 and the hop's latency varies with contention and retransmission. Class A therefore crosses the hop only if a controller has allowed it.
+**Class A.** The access point admits Class A toward its wireless port, subject to the same checks, only if it delivers at least 12000 individually addressed frames a second, and only while CLASS_A_ALLOWED is set (§5.2); otherwise, it declares Talker Failed with `insufficient_bandwidth_for_traffic_class`. A rate of 12000 frames a second gives a frame budget of 9000, which holds one Class A stream with a quarter of the rate left to best-effort traffic. CLASS_A_ALLOWED is clear by default, because IEEE 802.1BA excludes Class A over 802.11 and the hop's latency varies with contention and retransmission.
 
 **MRP on the wireless port.** Every MRPDU costs airtime, and the access point sends each station its own copy. On its wireless port, the access point may therefore set its `leavealltimer` to a value between 30 s and 60 s, where the AVB Core Profile gives 10 s to 15 s for other ports (AVB Core Profile, §3.1), and it need not send LeaveAll while no station is associated. The other MRP timers are as the AVB Core Profile specifies.
 
@@ -218,7 +218,7 @@ As any bridge does, the access point adds the portTcMaxLatency of its wireless p
 
 Over 802.11, every frame costs airtime, whatever its size, to contend for the medium and to be acknowledged, so a stream's frame rate matters more than its byte count. Formats sized for Class B send one frame per Class B interval, 4000 frames a second: AAF with 12 samples per frame at 48 kHz, 24 at 96 kHz, and 48 at 192 kHz, provided that each frame fits in one Ethernet frame (at 192 kHz, up to 7 channels of 32-bit samples). Stations and talkers that serve a wireless hop shall offer these formats, with 2 channels as well as with their full channel count, in addition to any other formats, and talkers sending toward a wireless hop should use them. A stereo stream uses a quarter of the bytes of an 8-channel stream at the same frame rate, which leaves room on a busy hop. Formats sized for Class A send one frame per Class A interval, 8000 frames a second, with 6 samples per frame at 48 kHz. Carried in Class B, as two frames per interval, they use twice as many frames on the hop as formats sized for Class B.
 
-Note that the deliverable unicast rate limits the practical number of streams. An access point that delivers roughly 8000 individually addressed frames a second has a frame budget of 6000. That budget holds one Class B stream of 4000 frames a second, or its fan-out equivalent, but is too small for any Class A stream, and the fan-out limit of §3.2 should be set accordingly.
+The deliverable unicast rate limits the practical number of streams. An access point that delivers roughly 8000 individually addressed frames a second has a frame budget of 6000. That budget holds one Class B stream of 4000 frames a second, or its fan-out equivalent, but is too small for any Class A stream, and the fan-out limit of §3.2 should be set accordingly.
 
 **Caution (informative).** A format sized for Class A that is carried in Class B has a MaxIntervalFrames of 2, a value that many networks never carry, because they send such formats in Class A at one frame per interval. IEEE 802.1Q clause 34 counts each frame's overhead (header and tag, FCS, preamble and inter-frame gap) once per frame, that is, MaxIntervalFrames times per interval. One wired bridge tested with this profile counted the overhead once per interval instead, reserved too little bandwidth, and passed 7380 of such a stream's 8000 frames a second, while passing every frame of a 12-sample stream. Admission and shaping, including the access point's, are best tested at a MaxIntervalFrames above 1 as well as at 1. Talkers that use formats sized for Class B avoid this case.
 
@@ -236,7 +236,7 @@ The command and the response both begin with the following fields after `protoco
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 1 in an unsolicited response; `command_type` is `0x0000`, GET_WIRELESS_STATUS (`0x0001` is SET_WIRELESS_CONFIG, §5.2) |
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14 to 0) | `u` is 1 in an unsolicited response; `command_type` is `0x0000`, GET_WIRELESS_STATUS (`0x0001` is SET_WIRELESS_CONFIG, §5.2) |
 | 2 | 2 | `avb_interface_index` | The AVB_INTERFACE descriptor to which the status applies |
 
 The command carries no further fields. The response continues with the following fields:

@@ -59,7 +59,7 @@ Every stream of this profile:
 
 NTSCF is not used. NTSCF has no presentation time, and IEEE 1722-2016 Annex I defines no stream format for it, so IEEE 1722.1 cannot describe an NTSCF stream (informative).
 
-A TSCF stream may list up to four message types (IEEE 1722-2016 Annex I.2.7), but this profile's clusters and mapping (§7) describe only streams of a single message type. A stream that mixes message types in one AVTPDU is defined by the profile that uses it, not by this profile (informative).
+A TSCF stream may list up to four message types (IEEE 1722-2016 Annex I.2.7), but this profile's clusters and mapping (§7) describe only streams of a single message type. A stream that mixes message types in one AVTPDU is defined by the profile that uses it (informative).
 
 | Stream type | Direction | ACF message | SR class (§5) |
 |-------------|-----------|-------------|---------------|
@@ -202,7 +202,7 @@ On a port with eight queues, priorities 0, 1, 4 and 5 keep the queues that IEEE 
 - the bridge polices priority 7 traffic on ingress to the rate and burst set by the profile that uses priority 7, and adds that rate to the Class C idle slope, so that Class C keeps its reservation and Classes A and B keep their latency bounds; and
 - a port with more than four queues keeps priorities 7 and 6 in separate queues.
 
-The cost of this arrangement falls on priority 7. Instead of being sent ahead of Class C frames, priority 7 frames wait behind any Class C frames already queued, and they also wait for the shaper's credit. Each 676-octet AVTPDU (this profile's §6) queued ahead of a priority 7 frame adds about 57 µs at 100 Mb/s and 6 µs at 1 Gb/s, and each full-size frame adds about 123 µs at 100 Mb/s. A safety profile that needs a tighter bound for priority 7 uses ports with more than four queues (informative).
+This arrangement delays priority 7 frames. Instead of being sent ahead of Class C frames, priority 7 frames wait behind any Class C frames already queued, and they also wait for the shaper's credit. Each 676-octet AVTPDU (this profile's §6) queued ahead of a priority 7 frame adds about 57 µs at 100 Mb/s and 6 µs at 1 Gb/s, and each full-size frame adds about 123 µs at 100 Mb/s. A safety profile that needs a tighter bound for priority 7 uses ports with more than four queues (informative).
 
 IEEE 802.1Q-2022 numbers traffic classes upward, starting from the lowest queue (§8.6.6, Tables 8-5 and 34-1). In those terms, priorities 0 to 7 map to traffic classes 1, 0, 4, 5, 2, 3, 6 and 7 on a port with eight queues, and to 0, 0, 1, 2, 0, 0, 3 and 3 on a port with four queues. Hardware may number its queues in the opposite order: for example, the Intel I226 numbers its highest queue 0 (informative).
 
@@ -211,7 +211,7 @@ This profile leaves priority 7 for safety profiles to use, for example for the R
 **Sharing a port with Classes A and B.** Class C is queued above Classes A and B, so Class C traffic adds to the interference that Class A and Class B frames experience at each hop (IEEE 802.1Q-2022 Annex L.3). On a port that carries Class A or Class B streams:
 
 - the bridge keeps the total bandwidth reserved for Classes A, B and C within 75% of the port's transmit rate, through the deltaBandwidth of each class (IEEE 802.1Q-2022 §34.3); and
-- a network that carries Class A streams checks that Class A stays within its 2 ms latency bound over the most hops that a Class A stream crosses, taking into account the largest bursts that Class C and priority 7 can send. The Robotics Profile's §3.2 works through one such case and arrives at about 48 µs per hop on a 1 Gb/s trunk (informative).
+- a network that carries Class A streams checks that Class A stays within its 2 ms latency bound over the most hops that a Class A stream crosses, taking into account the largest bursts that Class C and priority 7 can send. The Robotics Profile's §3.2 calculates one such case and obtains about 48 µs per hop on a 1 Gb/s trunk (informative).
 
 ### 5.2 Choosing a Class
 
@@ -252,7 +252,7 @@ If streams need to run before MSRP has converged, as at a robot's power-on, brid
 - **Streams per device and rate.** A sensor talker sends one sensor stream for each sampling rate it uses, not one stream per sensor.
 - **Control per actuator group.** A motion controller sends one setpoint or control stream for each group of actuators that act together, such as a limb, rather than one stream for all actuators. Within the stream, each actuator uses its own clusters or slots.
 - **Size.** An AVTPDU should not exceed 676 octets. This limit keeps forwarding time short on 100 Mb/s links. If a profile adds a CRC-32C end-to-end check, the limit also keeps that check at Hamming distance 6 (up to 5,243 data bits); the Robotics Profile adds such a check over its payload and 14 octets of header and implicit identifier.
-- **Small frames are free.** An AVTPDU shorter than 42 octets, such as one carrying a single cluster of one value, is padded to the minimum size of a tagged Ethernet frame in any case, so packing a second small cluster into it adds little to the frame's length on the wire (informative).
+- **Small frames.** An AVTPDU shorter than 42 octets, such as one carrying a single cluster of one value, is padded to the minimum size of a tagged Ethernet frame in any case, so packing a second small cluster into it adds little to the frame's length on the wire (informative).
 
 Each frame of a sensor stream carries about 66 octets of Ethernet and TSCF overhead, and each `ACF_SENSOR` message adds 12 more octets. Packing several clusters into one frame therefore increases the share of the link's capacity that carries values: values make up about 13% of a frame that carries a single 3-value cluster, and about 30% of a frame that carries four such clusters (informative).
 

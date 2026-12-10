@@ -61,7 +61,7 @@ Channel 1 of the capture stream carries the voice that the assistant listens to.
 | Voice | 1 | The voice for the assistant, after any processing that the endpoint applies. Used on channel 1 only |
 | Microphone | 2 | The signal of one microphone, before echo cancellation and noise suppression; the capture layout gives the microphone's position |
 | Beam | 3 | A beam formed from the endpoint's microphones |
-| Played | 4 | A copy of what the endpoint played, to serve as an echo reference (see below) |
+| Played | 4 | A copy of what the endpoint played, as an echo reference (see below) |
 
 In a 2-channel stream from an endpoint with one microphone and no played copy, channel 1 carries the voice, and channel 2 is either unused or carries the same microphone before echo cancellation and noise suppression, sample-aligned with channel 1. A microphone array uses the 8-channel stream size: the voice on channel 1 (often a beam that the array forms), then any other beams, its microphones and a played channel, as its capture layout (§4.3) states.
 
@@ -75,7 +75,7 @@ In a 2-channel stream from an endpoint with one microphone and no played copy, c
 
 The endpoint presents each playback sample at its presentation time, and the sound leaves its speaker a fixed delay after that time. The endpoint reports this delay as `playback_delay_ns` (§4.3) and keeps it fixed while the stream runs. Together, this delay and the capture delay let the assistant align its echo reference with what the microphone hears to within one sample, without any loopback.
 
-A fixed delay that the endpoint adds after the presentation time, such as a cushion that a listener on a wireless hop always keeps, is part of `playback_delay_ns`. The endpoint reports in `playout_adjust_us` (§4.4) any delay that it adds or removes while it runs, such as a delay that a listener on a wireless hop may add after losses and then gradually remove over a period of minutes. This lets the assistant's echo canceller follow the change at once rather than search for it.
+A fixed delay that the endpoint adds after the presentation time, such as a margin that a listener on a wireless hop always keeps, is part of `playback_delay_ns`. The endpoint reports in `playout_adjust_us` (§4.4) any delay that it adds or removes while it runs, such as a delay that a listener on a wireless hop may add after losses and then gradually remove over a period of minutes. This lets the assistant's echo canceller follow the change at once rather than search for it.
 
 An assistant that talks to an endpoint with one speaker sends the same signal on both channels of a 2-channel playback stream (informative).
 
@@ -93,7 +93,7 @@ The voice then occupies the upper 24 bits of the sample, and the byte describes 
 
 | Bits | Field | Value |
 |------|-------|-------|
-| 7–2 | `speech_probability` | 0 to 63: the endpoint's estimate of how likely the sample is to be speech, with 63 meaning certain. 0 if the endpoint does not set SPEECH_PROBABILITY |
+| 7 to 2 | `speech_probability` | 0 to 63: the endpoint's estimate of how likely the sample is to be speech, with 63 meaning certain. 0 if the endpoint does not set SPEECH_PROBABILITY |
 | 1 | `double_talk` | 1 while the endpoint is playing and hears speech in the room. 0 if the endpoint does not set DOUBLE_TALK |
 | 0 | `voice` | 1 while the endpoint detects voice activity |
 
@@ -115,8 +115,8 @@ The messages of this section are IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` and `V
 
 | Bits  | Field | Value |
 |-------|-------|-------|
-| 47–12 | MA-S OUI | `0x8C1F6436C` |
-| 11–0  | Sub-protocol identifier | `0x007` |
+| 47 to 12 | MA-S OUI | `0x8C1F6436C` |
+| 11 to 0  | Sub-protocol identifier | `0x007` |
 
 On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 07`.
 
@@ -126,7 +126,7 @@ After `protocol_id`, every command and every response starts with the same field
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 1 in an unsolicited response; `command_type` takes the values below |
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14 to 0) | `u` is 1 in an unsolicited response; `command_type` takes the values below |
 | 2 | 2 | `stream_output_index` | The index of the STREAM_OUTPUT descriptor of the voice unit's capture stream (§2.1) |
 
 | `command_type` | Name | Section |
@@ -175,7 +175,7 @@ Each channel entry has the following layout:
 
 The `protocol_version` field is the version of the protocol of this section. It counts changes to the messages, and is separate from the version of this profile, which is given under the title.
 
-The capabilities of an endpoint with eight channels take 96 octets, well within the 508 octets of a vendor-unique payload. An endpoint sends this response unsolicited whenever its content changes, for example when a change to the capture stream's format changes the channel count. The capabilities are not configured, so there is nothing in them to persist.
+The capabilities of an endpoint with eight channels take 96 octets, well within the 508 octets of a vendor-unique payload. An endpoint sends this response unsolicited whenever its content changes, for example when a change to the capture stream's format changes the channel count. The capabilities are not configured and are therefore not persisted.
 
 ### 4.4 GET_VOICE_STATUS
 
@@ -183,7 +183,7 @@ GET_VOICE_STATUS reports the state of a voice unit. The command carries only the
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 4 | 1 | `state_flags` | Bits 0–3: as SET_VOICE_STATE last set them (§4.5). Bit 4 LOCAL_PLAYING: the endpoint is playing a sound of its own. Bit 5 MIC_MUTED: a switch or setting on the endpoint has turned its microphones off. Bit 6 CAPTURE_RUNNING: the capture stream is being sent. Bit 7 PLAYBACK_RUNNING: the playback stream is being received |
+| 4 | 1 | `state_flags` | Bits 0 to 3: as SET_VOICE_STATE last set them (§4.5). Bit 4 LOCAL_PLAYING: the endpoint is playing a sound of its own. Bit 5 MIC_MUTED: a switch or setting on the endpoint has turned its microphones off. Bit 6 CAPTURE_RUNNING: the capture stream is being sent. Bit 7 PLAYBACK_RUNNING: the playback stream is being received |
 | 5 | 1 | `indicator` | The indicator state that was last set (§4.5) |
 | 6 | 1 | `erle_db` | Signed: the echo return loss enhancement, in dB, that the endpoint's echo canceller currently achieves; −128 if unknown or without AEC |
 | 7 | 1 | reserved | 0 |
@@ -209,7 +209,7 @@ SET_VOICE_STATE carries the assistant's commands to a voice unit. Both the comma
 - The state does not persist: after a restart, both gates are open, nothing is ducked, and the indicator is idle.
 - The endpoint reports a change of state with an unsolicited GET_VOICE_STATUS response.
 
-A gate is the way to silence a room without unbinding its streams (§2.4), and the way in which a person's request for privacy reaches the endpoint as well as the assistant (informative).
+A gate silences a room without unbinding its streams (§2.4), and conveys a person's request for privacy to the endpoint as well as to the assistant (informative).
 
 ### 4.6 VOICE_EVENT
 

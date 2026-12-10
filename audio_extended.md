@@ -8,7 +8,7 @@ Version: 1.1-draft
 
 ## 1. Stream Format
 
-Talkers and listeners must also support the following formats:
+Talkers and listeners shall also support the following formats:
 
 | Parameter | Value |
 |-----------|-------|
@@ -20,7 +20,7 @@ Talkers and listeners must also support the following formats:
 
 ## 2. SR Class
 
-Talkers and listeners must support both SR Class A and SR Class B at every sample rate. The Basic Audio Profile's exemption from Class A, for devices that cannot handle 8000 frames per second, does not apply.
+Talkers and listeners shall support both SR Class A and SR Class B at every sample rate. The Basic Audio Profile's exemption from Class A, for devices that cannot handle 8000 frames per second, does not apply.
 
 Each class sends one frame per class interval, so a frame holds more samples at higher sample rates:
 

@@ -10,7 +10,7 @@ Version: 1.0-draft
 
 AVB Lite gives AVB endpoints a working, if degraded, path on networks that have no AVB bridges. It keeps the AVB endpoint stack (AVTP streams, stream IDs, presentation time, ATDECC and MSRP declarations) and, over switches that take no part in AVB, comes as close to AVB behavior and performance as Layer 2 mechanisms allow. AVB itself remains the way to obtain AVB's guaranteed performance; AVB Lite is the path an AVB endpoint takes when it finds no AVB bridge (§2).
 
-An endpoint that supports AVB Lite is an AVB endpoint, and must meet the AVB Core Profile. While it operates in AVB Lite, the AVB Lite PTP profile (§5) takes the place of the AVB Core Profile's time synchronization, and CVU SRP (§6) takes the place of its stream reservation.
+An endpoint that supports AVB Lite is an AVB endpoint, and shall meet the AVB Core Profile. While it operates in AVB Lite, the AVB Lite PTP profile (§5) takes the place of the AVB Core Profile's time synchronization, and CVU SRP (§6) takes the place of its stream reservation.
 
 When the switches do none of the work of an AVB bridge, the endpoints take on as much of that work as they can, and the rest is lost:
 
@@ -35,7 +35,7 @@ An AVB Lite system is a single L2 domain. Its size is limited by bandwidth and b
 
 ## 2. Automatic AVB Lite Fallback
 
-An AVB endpoint that also supports AVB Lite must automatically fall back to AVB Lite when it detects that it is not connected through an AVB-capable bridge.
+An AVB endpoint that also supports AVB Lite shall automatically fall back to AVB Lite when it detects that it is not connected through an AVB-capable bridge.
 
 ### 2.1 Endpoint Declaration TLV
 
@@ -47,7 +47,7 @@ So that peer endpoints can detect each other across a non-AVB bridge that floods
 | `lengthField` | 2 bytes | `0x0008` (length of `organizationId` + `organizationSubType` + `dataField` + `pad` = 3 + 3 + 1 + 1) |
 | `organizationId` | 3 bytes | `8C:1F:64` (the 24-bit MA-L prefix of the MA-S OUI `0x8C1F6436C`) |
 | `organizationSubType` | 3 bytes | `36:C0:01` (top 12 bits = MA-S suffix `0x36C`, bottom 12 bits = AVB Lite TLV sub-id `0x001` for Endpoint Declaration) |
-| `dataField` | 1 byte | `0x01` = "I am an endpoint, not a bridge" |
+| `dataField` | 1 byte | `0x01` : the sender is an endpoint, not a bridge |
 | `pad` | 1 byte | `0x00`, ignored by receivers |
 
 IEEE 1588 requires the `lengthField` of every TLV to be even, and implementations enforce this: linuxptp's ptp4l, for example, discards an entire message that carries a TLV with an odd `lengthField`. The `pad` octet makes the TLV length even. IEEE 1588-2019 retains the ORGANIZATION_EXTENSION type `0x0003` only for extensions that predate it, and requires new extensions to use `0x4000` or `0x8000` (IEEE 1588-2019, 14.3.2.1), as IEEE 802.1AS-2020 does for its own new TLVs. The TLV is of the do-not-propagate type because it describes the link on which it is sent.
@@ -56,7 +56,7 @@ Earlier revisions of this profile specified a `tlvType` of `0x0003` and a `lengt
 
 The TLV is needed in gPTP-mode Pdelay messages, not only in the §2.3 beacon. When two AVB Lite endpoints are connected through a switch that floods `01:80:C2:00:00:0E`, each sees exactly one Pdelay responder (the other endpoint), so neither condition 2 nor condition 3 of §2.2 fires. The TLV is then the only indication that no AVB bridge lies between them.
 
-A compliant 802.1AS bridge terminates the Pdelay protocol at its boundary clock and re-originates `Pdelay_Req`, `Pdelay_Resp`, and `Pdelay_Resp_Follow_Up` from its own port without copying TLVs that endpoints originated, so the Endpoint Declaration TLV does not pass through an AVB-aware bridge. Under IEEE 1588-2019, 14.1 and 14.3.2.3, a recipient that does not recognize a TLV must ignore it, which preserves backward compatibility with bridges and endpoints that are not AVB Lite-aware.
+A compliant 802.1AS bridge terminates the Pdelay protocol at its boundary clock and re-originates `Pdelay_Req`, `Pdelay_Resp`, and `Pdelay_Resp_Follow_Up` from its own port without copying TLVs that endpoints originated, so the Endpoint Declaration TLV does not pass through an AVB-aware bridge. Under IEEE 1588-2019, 14.1 and 14.3.2.3, a recipient that does not recognize a TLV ignores it, which preserves backward compatibility with bridges and endpoints that are not AVB Lite-aware.
 
 ### 2.2 Fallback Conditions
 
@@ -66,9 +66,9 @@ An endpoint shall arm fallback detection on every Ethernet link-up event. Three 
 2. **Nine consecutive `Pdelay_Req` attempts unanswered.** This mirrors the 802.1AS-2020 §11.5.3 `allowedLostResponses` default of 9: the same counter that sets `asCapable` to false at the gPTP layer also triggers fallback at the profile layer. The counter is reset to zero whenever a `Pdelay_Resp` is received. This condition indicates either an isolated link or a network with no compliant peer. (Earlier revisions of this profile used 3, the 802.1AS-2011 value. Field experience showed that a transient ingress loss of about 3 s on a healthy AVB link could trip the fallback latch, which §2.2.1 then makes permanent until a link-flap.)
 3. **Two or more distinct responders to a single `Pdelay_Req`.** If, in any single Pdelay cycle, responses arrive from two or more distinct `sourcePortIdentity` values, fallback fires. A compliant AVB bridge presents exactly one boundary-clock peer per port, so more than one responder to a single request indicates a non-compliant Layer 2 network, such as a switch that floods the bridge-group multicast address `01:80:C2:00:00:0E`.
 
-A switch that filters `01:80:C2:00:00:0E`, as IEEE 802.1Q bridges and many managed switches do, delivers no Pdelay responses at all. Condition 2 then fires about 9 s after link-up, and neither the TLV nor the §2.3 beacon crosses that switch. Switches that flood the address and switches that filter it are both handled without configuration.
+A switch that filters `01:80:C2:00:00:0E`, as IEEE 802.1Q bridges and many managed switches do, delivers no Pdelay responses at all. Condition 2 then fires about 9 s after link-up, and neither the TLV nor the §2.3 beacon crosses that switch.
 
-Conditions 2 and 3 are evaluated in the same way whether the link has just come up or has been operating for hours. A peer or bridge that drops out, or a topology change that introduces a flooding bridge, triggers fallback just as it would have at startup. This matches the continuous evaluation of 802.1AS rather than a startup-only window.
+Conditions 2 and 3 are evaluated in the same way whether the link has just come up or has been operating for hours. A peer or bridge that drops out, or a topology change that introduces a flooding bridge, triggers fallback just as it would have at startup. This matches the continuous evaluation of 802.1AS.
 
 If none of the three conditions fires (that is, exactly one peer responds with valid `Pdelay_Resp` messages and that peer does not advertise itself as an endpoint), the endpoint remains in standard AVB / gPTP operation and treats that single responder as an AVB-aware bridge. Condition 1 still fires on any endpoint TLV that arrives later, for example from a peer that boots and begins sending §2.3 beacons, and moves the endpoint into AVB Lite without requiring a link-flap.
 
@@ -78,7 +78,7 @@ Once made, the decision to fall back shall be latched until the next Ethernet li
 
 Once an endpoint has fallen back to AVB Lite, it shall not promote itself back to standard AVB / gPTP operation while the link remains up, regardless of what the network later appears to show.
 
-The reason is that an endpoint has no reliable way to distinguish an AVB-aware bridge that has started answering its `Pdelay_Req` from a non-AVB switch that is forwarding the Pdelay messages of another gPTP device. Suppose a switch floods `01:80:C2:00:00:0E` and delivers the `Pdelay_Resp` of a single gPTP device that does not send the §2.1 Endpoint Declaration TLV. That response looks exactly like a response from a bridge: one responder, valid messages and no TLV. An endpoint that has fallen back already has evidence from §2.2 that its path is not AVB-aware. Promoting itself on such a response would therefore often be a false positive, and would put the endpoint back into gPTP and MSRP on a path with no AVB-aware bridge.
+An endpoint has no reliable way to distinguish an AVB-aware bridge that has started answering its `Pdelay_Req` from a non-AVB switch that is forwarding the Pdelay messages of another gPTP device. If a switch floods `01:80:C2:00:00:0E` and delivers the `Pdelay_Resp` of a single gPTP device that does not send the §2.1 Endpoint Declaration TLV, that response looks exactly like a response from a bridge: one responder, valid messages and no TLV. An endpoint that has fallen back already has evidence from §2.2 that its path is not AVB-aware. Promoting itself on such a response would therefore often be a false positive, and would put the endpoint back into gPTP and MSRP on a path with no AVB-aware bridge.
 
 The drawback is that an endpoint that fell back because an AVB-aware bridge answered late, such as a bridge whose gPTP starts after its ports come up, stays in AVB Lite until promotion is initiated externally.
 
@@ -86,7 +86,7 @@ If the operator or controller knows that the topology has changed and the networ
 
 A future revision of this profile may permit promotion if it defines a reliable way for an endpoint to identify an AVB-aware bridge.
 
-When it falls back, the device must clearly report its active operating mode to the controller through the status query defined in [§2.4](#24-mode-reporting), and must not use MSRP reservations for AVB Lite streams. AVB Lite streams must follow the timing, QoS, admission-control, and conformance requirements defined by this profile.
+When it falls back, the device shall report its active operating mode to the controller through the status query defined in [§2.4](#24-mode-reporting), and shall not use MSRP reservations for AVB Lite streams. AVB Lite streams shall follow the timing, QoS, admission-control, and conformance requirements defined by this profile.
 
 A device should prefer standard IEEE 802.1BA operation when none of the §2.2 conditions is met, unless the operator or controller configures it otherwise.
 
@@ -114,8 +114,8 @@ Every AVB Lite-capable endpoint shall report its operating mode to controllers t
 
 | Bits  | Field | Value |
 |-------|-------|-------|
-| 47–12 | MA-S OUI | `0x8C1F6436C` |
-| 11–0  | Sub-protocol identifier | `0x003` |
+| 47 to 12 | MA-S OUI | `0x8C1F6436C` |
+| 11 to 0  | Sub-protocol identifier | `0x003` |
 
 On the wire, this is encoded as 6 bytes: `8C 1F 64 36 C0 03`.
 
@@ -123,7 +123,7 @@ After `protocol_id`, the command and the response both begin with the same field
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 1 in an unsolicited response; `command_type` is `0x0000`, GET_LITE_STATUS (`0x0001` is SET_LITE_CONFIG, described below) |
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14 to 0) | `u` is 1 in an unsolicited response; `command_type` is `0x0000`, GET_LITE_STATUS (`0x0001` is SET_LITE_CONFIG, described below) |
 | 2 | 2 | `avb_interface_index` | The AVB_INTERFACE descriptor to which the status applies |
 
 The command carries no further fields. The response continues:
@@ -152,7 +152,7 @@ The same protocol carries SET_LITE_CONFIG (`command_type` `0x0001`), which a con
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 0; `command_type` is `0x0001`, SET_LITE_CONFIG |
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14 to 0) | `u` is 0; `command_type` is `0x0001`, SET_LITE_CONFIG |
 | 2 | 2 | `avb_interface_index` | The AVB_INTERFACE descriptor to configure |
 | 4 | 1 | `config_flags` | Bit 0 ESCALATION_ALLOWED: talkers on the interface may escalate streams to multicast (§6). All other bits are zero. |
 | 5 | 3 | reserved | 0 |
@@ -166,8 +166,8 @@ This section shows how §2.2 and §2.3 apply in practice after a link-up, and ho
 #### What sets the pace
 
 - **The decision.** Conditions 1 and 3 fire on evidence that the endpoint receives: an Endpoint Declaration TLV, or a second responder to one `Pdelay_Req`. With `Pdelay_Req` sent once per second, this happens within the first Pdelay cycle when peers are in gPTP mode, or within 3 s when a peer that has fallen back announces itself only through its §2.3 beacon. Condition 2 waits for nine requests to go unanswered, about 9 s, and is the slowest path.
-- **The PTP start.** Whichever profile the endpoint ends up in, its PTP must then synchronize to the grandmaster. In gPTP, this takes a few Pdelay exchanges before the port is asCapable, followed by the grandmaster's Announce and Sync messages. In the AVB Lite PTP profile, it takes the grandmaster's Announce and Sync messages, with no peer delay measurement at all. Either takes a few seconds, depending on the implementation; these times are referred to here as *T*<sub>gPTP</sub> and *T*<sub>Lite</sub>.
-- **A switch of profile.** Moving between gPTP and the AVB Lite PTP profile restarts PTP from scratch, so each switch adds that start-up time again. An endpoint that switches profiles twice during start-up incurs that delay twice.
+- **The PTP start.** Whichever profile the endpoint operates in, its PTP must then synchronize to the grandmaster. In gPTP, this takes a few Pdelay exchanges before the port is asCapable, followed by the grandmaster's Announce and Sync messages. In the AVB Lite PTP profile, it takes the grandmaster's Announce and Sync messages, with no peer delay measurement. Either takes a few seconds, depending on the implementation; these times are referred to here as *T*<sub>gPTP</sub> and *T*<sub>Lite</sub>.
+- **A switch of profile.** Moving between gPTP and the AVB Lite PTP profile restarts PTP from its initial state, so each switch adds that start-up time again. An endpoint that switches profiles twice during start-up incurs that delay twice.
 
 #### The cases
 
@@ -182,13 +182,13 @@ Each row begins at a link-up, with the endpoint in gPTP mode as §2.2 arms it.
 | A non-AVB switch, with exactly one gPTP device that is not an AVB Lite endpoint, and no AVB Lite endpoint | One responder, with no TLV | Stays in gPTP, with that device as its peer; a later beacon still triggers fallback | *T*<sub>gPTP</sub> |
 | A switch that filters `01:80:C2:00:00:0E`, or no other device on the link | No responder | Condition 2, after about 9 s | about 9 s + *T*<sub>Lite</sub> |
 
-The third row shows why an endpoint in gPTP mode carries the TLV in its own Pdelay messages (§2.1): endpoints that start together detect each other within one Pdelay cycle instead of waiting for a beacon.
+In the third row, endpoints that start together detect each other within one Pdelay cycle instead of waiting for a beacon, because an endpoint in gPTP mode carries the TLV in its own Pdelay messages (§2.1).
 
 #### Keeping start-up short
 
-1. **Start gPTP at link-up rather than waiting to decide.** The conditions are evaluated on gPTP's own Pdelay exchange, so no time is lost behind a bridge, and on a non-AVB switch the evidence usually arrives within the first second or two.
+1. **Start gPTP at link-up.** The conditions are evaluated on gPTP's own Pdelay exchange, so no time is lost behind a bridge, and on a non-AVB switch the evidence usually arrives within the first second or two.
 2. **Act on evidence at once.** A TLV or a second responder is enough to decide without further waiting; only condition 2 has to wait for its full window.
-3. **Resume rather than restart.** An endpoint that is re-armed while it is already running the AVB Lite PTP profile, for example after a restart of its PTP (§2.2.1) or after its cable is moved from one switch to another, need not leave that profile to evaluate the conditions. A beacon or any other TLV keeps it in that profile. Because an AVB bridge port sends a `Pdelay_Req` once a second, a single gPTP peer sending `Pdelay_Req` without the TLV indicates a bridge. Two or more such peers show that a switch is flooding `01:80:C2:00:00:0E`, which the endpoint may treat as condition 3, and no such peer within about 9 s is the silence of condition 2. If the endpoint starts gPTP as soon as it hears that single peer, while still listening for a beacon, *T*<sub>gPTP</sub> overlaps the rest of the beacon interval. Behind a bridge, the endpoint is then in sync about 1 s + *T*<sub>gPTP</sub> after re-arming, instead of after a full beacon interval followed by *T*<sub>gPTP</sub>.
+3. **Evaluate without leaving the AVB Lite PTP profile.** An endpoint that is re-armed while it is already running the AVB Lite PTP profile, for example after a restart of its PTP (§2.2.1) or after its cable is moved from one switch to another, need not leave that profile to evaluate the conditions. A beacon or any other TLV keeps it in that profile. Because an AVB bridge port sends a `Pdelay_Req` once a second, a single gPTP peer sending `Pdelay_Req` without the TLV indicates a bridge. Two or more such peers show that a switch is flooding `01:80:C2:00:00:0E`, which the endpoint may treat as condition 3, and no such peer within about 9 s corresponds to condition 2. If the endpoint starts gPTP as soon as it hears that single peer, while still listening for a beacon, *T*<sub>gPTP</sub> overlaps the rest of the beacon interval. Behind a bridge, the endpoint is then in sync about 1 s + *T*<sub>gPTP</sub> after re-arming, instead of after a full beacon interval followed by *T*<sub>gPTP</sub>.
 4. **Correct a wrong guess at once.** If an endpoint that moved to gPTP early then receives a TLV, it returns to the AVB Lite PTP profile immediately, without waiting for any rate limit it applies to profile switches; the §2.2 latch then keeps it in that profile.
 
 #### Example timelines
@@ -237,7 +237,7 @@ The gateway is responsible for translating between the assumptions of the two do
 - Stream lifecycle coordination so that connection state is consistent on both sides.
 - Presentation-time offset adjustment for the combined AVB and AVB Lite path latency.
 
-Bridging must be explicit. Endpoints must not assume that AVB and AVB Lite domains are directly interoperable without a gateway that provides these translation functions. VLAN identity is local to each domain and must not be assumed to be the same on both sides of the gateway.
+Bridging shall be explicit. Endpoints shall not assume that AVB and AVB Lite domains are directly interoperable without a gateway that provides these translation functions. VLAN identity is local to each domain and shall not be assumed to be the same on both sides of the gateway.
 
 ---
 
@@ -249,8 +249,8 @@ Bridging must be explicit. Endpoints must not assume that AVB and AVB Lite domai
 | 802.1Qat (MSRP) | Not available: no bridge registers declarations or checks its ports | CVU SRP (§6): the same declarations, exchanged between endpoints in AECP messages; talkers check their egress and listeners their ingress |
 | 802.1Qav (FQTSS / credit-based shaper) | Not available | Pacing at the talker (§6) and, on enhanced networks, strict-priority queueing via 802.1p (§7) |
 | 802.1Q VLAN / SR class A & B | Kept, with adjustments | Media streams use a configurable VLAN ID (default 2, or 0 for priority only); Class A and Class B both map to 802.1p priority 5 |
-| AVTP (1722) stream format | Unchanged | — |
-| AVDECC (1722.1) discovery/control | Unchanged | — |
+| AVTP (1722) stream format | Unchanged | None |
+| ATDECC (1722.1) discovery/control | Unchanged | None |
 | Stream Reservation Class latency targets | Relaxed | See [§7 Forwarding & QoS](#7-forwarding--qos) |
 | Bandwidth limit: 75% of link | Kept | Checked by talkers and listeners on their own links (§6), not by switches |
 
@@ -262,20 +262,20 @@ AVB Lite defines a media-oriented IEEE 1588 PTP profile that uses Layer-2 Ethern
 
 Required profile behavior:
 
-- **Protocol:** IEEE 1588 PTP. All devices in an AVB Lite timing domain must use this AVB Lite PTP profile.
-- **Transport:** PTP must use Layer-2 Ethernet transport within an AVB Lite timing domain, sent to `01:1B:19:00:00:00` with `transportSpecific` set to 0. UDP/IP PTP transport must not be used unless explicitly specified by a future profile extension.
-- **Timescale:** Devices must use a common PTP timescale for media presentation. Grandmasters should provide valid UTC/TAI offset and time-property information when available.
-- **Media alignment:** Audio sample clocks, video frame timing, and AVTP presentation times must be derived from the PTP-disciplined clock, so that independently transported streams can be phase-aligned at receivers.
+- **Protocol:** IEEE 1588 PTP. All devices in an AVB Lite timing domain shall use this AVB Lite PTP profile.
+- **Transport:** PTP shall use Layer-2 Ethernet transport within an AVB Lite timing domain, sent to `01:1B:19:00:00:00` with `transportSpecific` set to 0. UDP/IP PTP transport shall not be used unless explicitly specified by a future profile extension.
+- **Timescale:** Devices shall use a common PTP timescale for media presentation. Grandmasters should provide valid UTC/TAI offset and time-property information when available.
+- **Media alignment:** Audio sample clocks, video frame timing, and AVTP presentation times shall be derived from the PTP-disciplined clock, so that independently transported streams can be phase-aligned at receivers.
 - **Timestamping:** Hardware timestamping is mandatory at all endpoints, at the NIC or PHY level. Switches are not required to be boundary clocks or transparent clocks.
-- **Sync interval:** 125 ms (log -3) for Sync, and 1 s for Announce. Sync must actually be sent at that interval on average, not merely advertised with it.
+- **Sync interval:** 125 ms (log -3) for Sync, and 1 s for Announce. Sync shall be sent at that interval on average, not merely advertised with it.
 - **Delay request interval:** 1 s (log 0), as both the minimum and the maximum. A grandmaster shall advertise `logMessageInterval` 0 in every `Delay_Resp`, and followers send `Delay_Req` no faster than that on average (IEEE 1588-2019, 7.7.2.4). The grandmaster therefore answers one `Delay_Req` per follower per second, which is the load counted in §1.
-- **One-step and two-step:** A clock may be either one-step or two-step; endpoints must be able to follow both.
-- **Delay mechanism:** End-to-end delay measurement must be supported. Peer-to-peer delay measurement is outside this profile.
+- **One-step and two-step:** A clock may be either one-step or two-step; endpoints shall be able to follow both.
+- **Delay mechanism:** End-to-end delay measurement shall be supported. Peer-to-peer delay measurement is outside this profile.
 - **Unicast delay requests:** A grandmaster-capable endpoint shall support mixed multicast/unicast operation (IEEE 1588-2019, 16.9), answering a unicast `Delay_Req` with a unicast `Delay_Resp`. A follower should send its `Delay_Req` messages unicast, to the MAC address from which the grandmaster's Announce came, and should send them multicast again if no `Delay_Resp` arrives in reply. Announce, Sync and Follow_Up stay multicast. As a result, endpoints no longer receive the delay exchanges of every other endpoint.
 - **Servo:** A PI controller with outlier rejection. A Kalman filter is recommended on networks of more than 3 hops.
-- **QoS marking for PTP:** Endpoints should send PTP priority-tagged (VLAN ID 0 with 802.1p priority 7), and must accept PTP both when it is tagged that way and when it is untagged. A platform that cannot tag PTP sends it untagged; on an enhanced network, its PTP messages then wait in the default queue, and its synchronization degrades under load. A switch may also remove the tag, in which case the priority might take effect at the first switch only ([Priority tags](#priority-tags)).
-- **Best Timetransmitter Clock Algorithm:** Standard BTCA. Default `priority1` values follow IEEE 802.1AS-2020, Table 8-1: 246 for an endpoint that its manufacturer intends to be grandmaster, 248 for other grandmaster-capable endpoints that remain on the network, 250 for transient ones such as laptops, and 255 for an endpoint that cannot be grandmaster, which then never becomes grandmaster. The default `priority2` is 248. Operators may set `priority1` and `priority2` to fix which device becomes grandmaster.
-- **Domain:** The PTP domain number must be configurable, with a default of 0. All devices participating in the same AVB Lite media system must use the same PTP domain.
+- **QoS marking for PTP:** Endpoints should send PTP priority-tagged (VLAN ID 0 with 802.1p priority 7), and shall accept PTP both when it is tagged that way and when it is untagged. A platform that cannot tag PTP sends it untagged; on an enhanced network, its PTP messages then wait in the default queue, and its synchronization degrades under load. A switch may also remove the tag, in which case the priority might take effect at the first switch only ([Priority tags](#priority-tags)).
+- **Best Timetransmitter Clock Algorithm:** Standard BTCA. Default `priority1` values follow IEEE 802.1AS-2020, Table 8-1: 246 for an endpoint that its manufacturer intends to be grandmaster, 248 for other grandmaster-capable endpoints that remain on the network, 250 for transient ones such as laptops, and 255 for an endpoint that cannot be grandmaster. The default `priority2` is 248. Operators may set `priority1` and `priority2` to fix which device becomes grandmaster.
+- **Domain:** The PTP domain number shall be configurable, with a default of 0. All devices participating in the same AVB Lite media system shall use the same PTP domain.
 
 ### Link-speed asymmetry
 
@@ -283,7 +283,7 @@ End-to-end delay measurement assumes that a message takes the same time in each 
 
 `delayAsymmetry = 4 × L × (1 / R_gm − 1 / R_local)` seconds, where L is in octets, the link speeds R are in bit/s, and `delayAsymmetry` is as IEEE 1588-2019, 7.4.2 defines it: positive when the timetransmitter-to-timereceiver direction takes longer.
 
-Without this correction, an endpoint at 1 Gb/s following a grandmaster at 100 Mb/s would settle 2.3 µs off (L = 64), whatever lies between them. With link speeds of 100 Mb/s or more, the error stays below `4 × L / 100 Mb/s`, which is 2.6 µs.
+Without this correction, an endpoint at 1 Gb/s following a grandmaster at 100 Mb/s would settle with an error of 2.3 µs (L = 64), whatever lies between them. With link speeds of 100 Mb/s or more, the error stays below `4 × L / 100 Mb/s`, which is 2.6 µs.
 
 A grandmaster announces its link speed in a Grandmaster Link TLV appended to every Announce it sends:
 
@@ -306,8 +306,8 @@ For endpoints on enhanced networks, and on baseline networks under light load, w
 | Topology | Expected offset, 1σ | Worst case |
 |----------|----------------------|------------|
 | Single switch, lightly loaded | < 200 ns | < 1 µs |
-| 3 hops, prioritized PTP | 500 ns – 2 µs | 5 µs |
-| 5 hops or congested | 2 – 10 µs | 50 µs |
+| 3 hops, prioritized PTP | 500 ns to 2 µs | 5 µs |
+| 5 hops or congested | 2 to 10 µs | 50 µs |
 
 On a baseline network, PTP shares queues with media and best-effort traffic. A frame queued ahead of a Sync or `Delay_Req` delays it by that frame's transmission time, which is 123 µs for a full-size frame at 100 Mb/s. The servo's outlier rejection removes most, but not all, of that delay, and the §9 alarm reports what remains.
 
@@ -317,7 +317,7 @@ On a baseline network, PTP shares queues with media and best-effort traffic. A f
 
 Because there is no bridge to register MSRP declarations, AVB Lite endpoints exchange the same declarations directly, in messages that non-AVB switches forward. This mechanism is called CVU SRP (Common Vendor Unique Stream Reservation Protocol).
 
-All talkers and listeners operating in AVB Lite mode must support and send these messages, regardless of what other ATDECC features they support.
+All talkers and listeners operating in AVB Lite mode shall support and send these messages, regardless of what other ATDECC features they support.
 
 Two CVU SRP messages are defined:
 
@@ -334,12 +334,12 @@ CVU SRP messages are carried as IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` PDUs. T
 
 | Bits  | Field | Value |
 |-------|-------|-------|
-| 47–12 | MA-S OUI | `0x8C1F6436C` |
-| 11–0  | Sub-protocol identifier | `0x002` |
+| 47 to 12 | MA-S OUI | `0x8C1F6436C` |
+| 11 to 0  | Sub-protocol identifier | `0x002` |
 
 On the wire, this is encoded as 6 bytes: `8C 1F 64 36 C0 02`.
 
-Endpoints must use this exact `protocol_id` for AVB Lite CVU SRP messages and must ignore vendor-unique messages with any other `protocol_id`.
+Endpoints shall use this exact `protocol_id` for AVB Lite CVU SRP messages and shall ignore vendor-unique messages with any other `protocol_id`.
 
 ### Required behavior
 
@@ -347,11 +347,11 @@ Endpoints must use this exact `protocol_id` for AVB Lite CVU SRP messages and mu
 2. **Listener declaration:** A listener sends `cvu_srp_listener` unicast to the source MAC address of the received talker declaration, VLAN-tagged in the media VLAN.
 3. **Leave behavior:** Listener leave and talker withdrawal use the corresponding MSRP declaration semantics carried in the appropriate CVU SRP message.
 4. **Payload compatibility:** MSRP attribute contents and declaration types follow MSRP, as [Message format](#message-format) and [Declaration content](#declaration-content) set out.
-5. **Admission rule, talker:** A talker must not start or continue a stream if doing so would take the committed egress utilization of its transmitting interface above 75%, with each unicast copy counted. It refuses the listener that would take its committed egress past that limit, with failure code 1, Insufficient bandwidth (item 10).
-6. **Admission rule, listener:** A listener must not declare Ready for a stream if receiving it would take the streams it is Ready for, each counted by its talker's TSpec, above 75% of its link bandwidth; instead, it declares Asking Failed. Streams from several talkers converge on the switch port toward a listener, and no bridge checks that port. Links between switches are not visible to endpoints; the operator keeps the media they carry within 75% of their bandwidth (§7).
+5. **Admission rule, talker:** A talker shall not start or continue a stream if doing so would take the committed egress utilization of its transmitting interface above 75%, with each unicast copy counted. It refuses the listener that would take its committed egress past that limit, with failure code 1, Insufficient bandwidth (item 10).
+6. **Admission rule, listener:** A listener shall not declare Ready for a stream if receiving it would take the streams it is Ready for, each counted by its talker's TSpec, above 75% of its link bandwidth; instead, it declares Asking Failed. Streams from several talkers converge on the switch port toward a listener, and no bridge checks that port. Links between switches are not visible to endpoints; the operator keeps the media they carry within 75% of their bandwidth (§7).
 7. **Refresh and timeout:** Talkers and listeners send, refresh, withdraw and age out declarations as [Declaration timing](#declaration-timing) sets out.
 8. **Pacing:** In each class measurement interval (125 µs for Class A, 250 µs for Class B), a talker sends no more than `MaxIntervalFrames` frames of each copy of a stream, spaced evenly rather than back to back, and interleaves the copies and streams it sends. Because the network has no shaper, it is the talker's own pacing that keeps a stream's frames from arriving at a switch in bursts.
-9. **Endpoint link:** An endpoint must not advertise Energy-Efficient Ethernet (IEEE 802.3az) on its own link, and must neither advertise nor act on PAUSE (IEEE 802.3x flow control). An endpoint controls only its own link, but this rule keeps EEE wake-up delays and pause stalls off every endpoint link, including links to an unmanaged switch.
+9. **Endpoint link:** An endpoint shall not advertise Energy-Efficient Ethernet (IEEE 802.3az) on its own link, and shall neither advertise nor act on PAUSE (IEEE 802.3x flow control). An endpoint controls only its own link, but this rule keeps EEE wake-up delays and pause stalls off every endpoint link, including links to an unmanaged switch.
 10. **Refusing a listener:** A talker that cannot serve a listener informs only that listener, just as an MSRP bridge changes Talker Advertise to Talker Failed only on the port toward a listener it cannot serve. The talker sends a `cvu_srp_talker` declaration of Talker Failed for the stream to the listener's MAC address, carrying a failure code from IEEE 802.1Q-2022 Table 46-15, while its broadcast declaration remains Talker Advertise for every other listener. For the listener to which it is sent, the talker's unicast declaration takes precedence over its broadcast declaration until the talker withdraws it with `Lv` or it ages out ([Declaration timing](#declaration-timing)). Once the talker can serve the listener, it withdraws the unicast declaration. The listener reports the failure code as it would report an MSRP failure.
 
 There is no in-network shaper or policer to catch a misbehaving talker.
@@ -374,7 +374,7 @@ and whose payload is:
 | 0 | 1 | `message_kind` | The MSRP attribute type of the declarations it carries: 1 Talker Advertise or 2 Talker Failed (`cvu_srp_talker`); 3 Listener (`cvu_srp_listener`) |
 | 1 | n | MSRP message | One MSRP message of that attribute type, from its AttributeType through its own EndMark. The MRPDU's ProtocolVersion, which precedes the message, and the MRPDU's final EndMark, which follows it, are omitted. The message may carry declarations for several streams. |
 
-CVU SRP commands receive no response. A `target_entity_id` of 0 identifies no entity, so the Vendor Unique entity state machine of IEEE 1722.1-2021 (9.6.5) would neither process nor answer them. Endpoints instead handle them by their `protocol_id`, outside that state machine, and send no response. MRP has no acknowledgement either: reliability comes from the repetition and refresh described in [Declaration timing](#declaration-timing). Receivers must ignore `VENDOR_UNIQUE_RESPONSE` messages with this `protocol_id`, which earlier implementations sent.
+CVU SRP commands receive no response. A `target_entity_id` of 0 identifies no entity, so the Vendor Unique entity state machine of IEEE 1722.1-2021 (9.6.5) would neither process nor answer them. Endpoints instead handle them by their `protocol_id`, outside that state machine, and send no response. MRP has no acknowledgement either: reliability comes from the repetition and refresh described in [Declaration timing](#declaration-timing). Receivers shall ignore `VENDOR_UNIQUE_RESPONSE` messages with this `protocol_id`, which earlier implementations sent.
 
 ### Declaration content
 
@@ -395,8 +395,8 @@ CVU SRP keeps the MRP timers (IEEE 802.1Q-2022, Table 10-7 and 10.7.11) and thei
 
 | Timer | Value | Use in CVU SRP |
 |-------|-------|----------------|
-| JoinTime | 200 ms | A new or changed declaration is sent immediately and again 200 ms later, just as an MRP applicant ensures that two Joins are sent. |
-| LeaveTime | 600–1000 ms | A receiver removes a declaration this long after receiving its `Lv`, unless a Join for it arrives first, as an MRP registrar does. A withdrawn declaration is sent once, with `Lv`. |
+| JoinTime | 200 ms | A new or changed declaration is sent immediately and again 200 ms later, just as an MRP applicant sends two Joins. |
+| LeaveTime | 600 to 1000 ms | A receiver removes a declaration this long after receiving its `Lv`, unless a Join for it arrives first, as an MRP registrar does. A withdrawn declaration is sent once, with `Lv`. |
 | LeaveAllTime | 10 s | Each endpoint sends all its declarations again, twice and JoinTime apart, each time a timer expires; the timer is started at a random value from LeaveAllTime to 1.5 × LeaveAllTime (10 to 15 s). This matches how an MRP participant redeclares after a LeaveAll. |
 | Age-out | 16 s | A receiver removes a declaration that has not been sent again within 1.5 × LeaveAllTime + LeaveTime, which is the longest time MRP keeps a registration whose declarant has gone silent. |
 
@@ -404,7 +404,7 @@ The MRP PeriodicTime is not used. A refresh every 10 to 15 s is also well within
 
 ### Stream transport addressing
 
-AVB Lite media streams are **unicast by default**. A talker must not transmit
+AVB Lite media streams are **unicast by default**. A talker shall not transmit
 a stream to a multicast destination address except through the escalation
 path in item 3 below. On non-AVB switches, multicast-addressed streams are
 flooded to every port of the broadcast domain (there is no MSRP pruning, and
@@ -414,7 +414,7 @@ path that the switches have learned toward its listener.
 
 Required behavior:
 
-1. **Unicast required by default:** A talker must transmit each admitted
+1. **Unicast required by default:** A talker shall transmit each admitted
    stream as unicast to the listener's MAC address, learned from the source
    MAC address of that listener's `cvu_srp_listener` declaration. The AVTP
    `stream_id` is unchanged and still identifies the stream; the
@@ -450,7 +450,7 @@ Required behavior:
    (per-VLAN) MAC learning would never see a listener's source address in
    the stream VLAN, and would flood the talker's unicast stream frames to
    every port as unknown-unicast traffic, silently defeating unicast
-   transport. The periodic CVU SRP refresh also serves as the keep-alive
+   transport. The periodic CVU SRP refresh is also the keep-alive
    for the switches' filtering databases, well within typical switch ageing
    times.
 
@@ -467,9 +467,9 @@ MAAP address acquisition is required only when multicast escalation is used.
 - **CVU SRP messages:** tagged in the same way as media streams, in the media VLAN with priority 5, so that switches learn listeners' addresses in the VLAN that the streams use ([Stream transport addressing](#stream-transport-addressing), item 5).
 - **Other ATDECC messages and MAAP:** untagged, as in AVB, with no 802.1p priority requirement.
 
-The media VLAN ID must be configurable, and every AVB Lite device in a system uses the same media VLAN ID:
+The media VLAN ID shall be configurable, and every AVB Lite device in a system uses the same media VLAN ID:
 
-- **2 (default):** as in AVB. Unmanaged switches forward VLAN 2 frames unchanged. Managed switches must carry VLAN 2 on media ports, or they drop the frames; in return, the VLAN keeps media separate from other traffic.
+- **2 (default):** as in AVB. Unmanaged switches forward VLAN 2 frames unchanged. Managed switches shall carry VLAN 2 on media ports, or they drop the frames; in return, the VLAN keeps media separate from other traffic.
 - **0:** the frames carry only their priority and remain in each port's untagged VLAN. This works on any switch without VLAN configuration and keeps priority 5, but media and other traffic share a VLAN.
 
 Untagged media streams may be supported on simple networks, but they carry no priority; VLAN 0 is preferred on such networks.
@@ -480,7 +480,7 @@ An endpoint receives frames in the media VLAN for as long as it runs AVB Lite, w
 
 A priority tag (VLAN ID 0) does not always survive a switch. A VLAN-aware switch assigns a frame tagged with VLAN ID 0 to the untagged VLAN of the receiving port, and a port that sends that VLAN untagged forwards the frame without a tag: the frame's priority applies at that switch and is lost beyond it. Some unmanaged switches behave in the same way. A frame tagged with any other VLAN ID, including the media VLAN 2, keeps its tag. On the bench on which this profile was checked, an unmanaged switch delivered an endpoint's PTP messages, sent with VLAN ID 0 and priority 7, untagged, while the same endpoint's VLAN 2 media frames kept their tags. Therefore:
 
-- Receivers must accept PTP both untagged and priority-tagged, and, with media VLAN 0, must also accept untagged media frames.
+- Receivers shall accept PTP both untagged and priority-tagged, and, with media VLAN 0, shall also accept untagged media frames.
 - Media VLAN 2 keeps priority 5 across every switch; media VLAN 0 keeps it only as far as the first switch.
 - PTP's priority 7 applies only as far as the first switch, unless the switches themselves give PTP its priority ([Enhanced networks](#enhanced-networks-managed-switch-configuration), item 1).
 
@@ -491,7 +491,7 @@ AVB Lite assumes only the behavior of common unmanaged switches in their default
 - **Tagged frames:** forwarded unchanged, up to 1522 octets, with addresses learned regardless of VLAN; a priority tag may be removed ([Priority tags](#priority-tags)).
 - **Multicast:** flooded to every port. Flooding delivers PTP sent to `01:1B:19:00:00:00`, ATDECC sent to `91:E0:F0:01:00:00`, and escalated streams.
 - **`01:80:C2:00:00:0E`:** flooded or filtered; fallback handles either case (§2.2).
-- **Queueing:** anything from no prioritization to a fixed 802.1p or DSCP mapping, with strict or weighted scheduling. Tags cost nothing on switches that ignore priority and help on switches that honor it.
+- **Queueing:** anything from no prioritization to a fixed 802.1p or DSCP mapping, with strict or weighted scheduling. Tags have no effect on switches that ignore priority and take effect on switches that honor it.
 - **EEE and flow control:** often enabled and not configurable. Endpoints keep both off their own links (§6); links between unmanaged switches may still use them.
 
 What a baseline network provides:
@@ -530,7 +530,7 @@ On every switch port that carries AVB Lite media, PTP or CVU SRP, including port
 
 ### Expected end-to-end latency
 
-The targets below run from the talker's media timestamp to presentation at the listener, on an enhanced network or on a baseline network under light load, with talkers pacing their streams (§6), media within 75% of every link, and any link speed of 100 Mb/s or more. At each switch, a Class A frame waits at most for one full-size frame of lower priority (12,336 bit times: 123 µs at 100 Mb/s, 12 µs at 1 Gb/s) plus one class interval of media queued ahead of it (94 µs at 75%, whatever the speed). The figures are worked out for 100 Mb/s, the slowest link allowed, and the remainder of each figure is the allowance for the endpoints; faster links meet them with room to spare.
+The targets below run from the talker's media timestamp to presentation at the listener, on an enhanced network or on a baseline network under light load, with talkers pacing their streams (§6), media within 75% of every link, and any link speed of 100 Mb/s or more. At each switch, a Class A frame waits at most for one full-size frame of lower priority (12,336 bit times: 123 µs at 100 Mb/s, 12 µs at 1 Gb/s) plus one class interval of media queued ahead of it (94 µs at 75%, whatever the speed). The figures are worked out for 100 Mb/s, the slowest link allowed, and the remainder of each figure is the allowance for the endpoints; faster links meet them with margin.
 
 | Hops | Class A target | Class B target |
 |------|----------------|----------------|
