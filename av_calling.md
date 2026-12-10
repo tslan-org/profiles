@@ -69,7 +69,7 @@ A call's sound streams meet the Basic Audio Profile, with these choices:
 |-----------|-------|
 | Format | AAF, 48 kHz, as the Basic Audio Profile specifies |
 | Channels | 2-channel stream |
-| SR class | B, with 12 samples per frame; or A, with 6 samples per frame, where both ends support it (§4.6) |
+| SR class | B, with 12 samples per frame; or A, with 6 samples per frame, where both sides support it (§4.6) |
 | Maximum transit time | 12 ms in Class B, 2 ms in Class A |
 
 A side with one microphone sends the same signal on both channels.
@@ -83,7 +83,7 @@ A call's picture streams meet the Basic Video Profile, with these choices:
 | Parameter | Value |
 |-----------|-------|
 | Format | CVF, MJPEG or H.264, as the Basic Video Profile specifies them |
-| SR class | B, or A where both ends support it (§4.6), with at most one AVTPDU of up to 1500 octets per class measurement interval |
+| SR class | B, or A where both sides support it (§4.6), with at most one AVTPDU of up to 1500 octets per class measurement interval |
 | Maximum transit time | 50 ms in Class B, 2 ms in Class A |
 
 A call endpoint that sends or shows pictures meets the Basic Video Profile in full, with no exception for calls. Its picture output offers MJPEG and its picture input accepts MJPEG, so any two such endpoints share a picture format. H.264 is optional, and where it is used it is in the Constrained Baseline profile at level 4.0 or lower. A side whose camera sends H.264 in another profile or at a higher level does not pass that stream through: it codes the pictures again, or sends MJPEG.
@@ -119,8 +119,8 @@ The messages of this section are IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` and `V
 
 | Bits  | Field | Value |
 |-------|-------|-------|
-| 47–12 | MA-S OUI | `0x8C1F6436C` |
-| 11–0  | Sub-protocol identifier | `0x009` |
+| 47 to 12 | MA-S OUI | `0x8C1F6436C` |
+| 11 to 0  | Sub-protocol identifier | `0x009` |
 
 On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 09`.
 
@@ -130,7 +130,7 @@ After `protocol_id`, every command and every response starts with the same field
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 0 | 2 | `u` (bit 15), `message_type` (bits 14–0) | `u` is 0; `message_type` takes the values below |
+| 0 | 2 | `u` (bit 15), `message_type` (bits 14 to 0) | `u` is 0; `message_type` takes the values below |
 | 2 | 2 | `protocol_version` | The protocol version of the sender: 2, or 3 with the proposals of §4.4 to §4.6 and §4.8 |
 | 4 | 8 | `call_id` | A random number that the caller chooses for the call; 0 in CALL_PROBE |
 
@@ -149,7 +149,7 @@ After `protocol_id`, every command and every response starts with the same field
 
 A response repeats the command's `message_type` and `call_id`, and carries the version of the side that sends the response.
 
-**Versions.** The `protocol_version` field is the version of the protocol. It counts changes to the messages, and is separate from the version of this profile, which is given under the title. Version 1 has the messages above without the streams of §3.6. Version 2 adds those streams. Version 3 adds the fields of §4.4 to §4.6, and CALL_PREVIEW and its flags (§4.8). A receiver accepts any version from 1, and ignores fields after those it knows, so a later version only adds fields at the end of a message. A version of 0 is invalid. Version 1 carries no streams, so a call with a protocol version 1 peer has no sound or pictures from it.
+**Versions.** The `protocol_version` field counts changes to the messages, and is separate from the version of this profile, which is given under the title. Version 1 has the messages above without the streams of §3.6. Version 2 adds those streams. Version 3 adds the fields of §4.4 to §4.6, and CALL_PREVIEW and its flags (§4.8). A receiver accepts any version from 1, and ignores fields after those it knows, so a later version only adds fields at the end of a message. A version of 0 is invalid. Version 1 carries no streams, so a call with a protocol version 1 peer has no sound or pictures from it.
 
 **Status.** A response's `status` takes the values of IEEE 1722.1-2021 Table 7-141, under the same names. The values used are: SUCCESS; NOT_IMPLEMENTED when the receiver takes no calls or does not know the `message_type`; BAD_ARGUMENTS when a field is short or out of range, or the version is 0; NO_RESOURCES when the receiver has been rung too often (§4.3); and NOT_SUPPORTED when a caller is asked for a preview that it does not permit (§4.8). A response with a status other than SUCCESS carries only the common fields, except that a BAD_ARGUMENTS response to a command whose common fields cannot be read repeats the command's payload unchanged.
 
@@ -164,7 +164,7 @@ The call entity answers CALL_PROBE and CALL_RING itself. The controllers of the 
 - CALL_PROBE and CALL_RING are addressed to the call entity's entity ID. A controller that receives either answers NOT_IMPLEMENTED.
 - Every later command is addressed to the other side's controller: its `target_entity_id` is the `controller_entity_id` of the other side's messages, and it is sent to the MAC address that those messages came from.
 - When a ring arrives, the callee's call entity gives the call application the caller's controller entity ID, MAC address, `call_id` and name. The caller learns the callee's controller from the `controller_entity_id` of CALL_RINGING, or of CALL_ACCEPT if that arrives first.
-- Until CALL_RINGING arrives, the caller knows no controller on the callee's side. A caller that gives up before then sends nothing. If CALL_RINGING arrives afterwards, the caller answers it and sends CALL_CANCEL (§3.7).
+- Until CALL_RINGING arrives, the caller knows no controller on the callee's side. A caller that abandons the call before then sends nothing. If CALL_RINGING arrives afterwards, the caller answers it and sends CALL_CANCEL (§3.7).
 
 ### 3.4 CALL_PROBE
 
@@ -175,7 +175,7 @@ CALL_PROBE asks an entity whether it takes calls. The command carries only the c
 | 12 | 1 | `flags` | Bit 0 TAKES_CALLS: the computer takes calls. Bit 1 APP_OPEN: its call application is running, so a ring is shown at once. Bit 2 PICTURES (protocol version 3): it can send or show pictures in a call. Bit 3 AUTO_ANSWER (protocol version 3): it answers calls without a person (§4.5). Bit 4 CLASS_A (protocol version 3): it can send and receive its call streams in Class A (§4.6). Bit 5 PREVIEW (protocol version 3): it supports call preview (§4.8). Other bits are zero |
 | 13 | 1 + *n* | `name` | The name that the computer shows to callers |
 
-An entity that takes no calls answers NOT_IMPLEMENTED to every message of this protocol. A caller also treats an entity that has not answered after three tries as one that takes no calls. An entity whose own name is not a valid name (§3.2) answers with an empty name.
+An entity that takes no calls answers NOT_IMPLEMENTED to every message of this protocol. A caller also treats an entity that has not answered after three attempts as one that takes no calls. An entity whose own name is not a valid name (§3.2) answers with an empty name.
 
 ### 3.5 CALL_RING
 
@@ -210,9 +210,9 @@ Each side thus learns the other's outputs and their formats without enumerating 
 
 ### 3.7 Ending and Keeping a Call
 
-- **CALL_DECLINE.** The callee refuses the call. From protocol version 3, a `reason` octet follows the common fields in CALL_DECLINE and in CALL_HANG_UP: 0 for no reason given, and 1, NO_MATCHING_FORMAT, where the two ends cannot match a stream's format even in Class B (§4.6).
+- **CALL_DECLINE.** The callee refuses the call. From protocol version 3, a `reason` octet follows the common fields in CALL_DECLINE and in CALL_HANG_UP: 0 for no reason given, and 1, NO_MATCHING_FORMAT, where the two sides cannot match a stream's format even in Class B (§4.6).
 - **CALL_BUSY.** The callee's application is in another call. A call entity that refuses a ring itself answers CALL_RING with NO_RESOURCES instead (§4.3), and a caller may show both as busy.
-- **CALL_CANCEL.** The caller gives up before the call is answered. Either side also sends CALL_CANCEL in answer to a message about a call that it does not know or that has ended: a side that receives CALL_RINGING, CALL_ACCEPT or CALL_ALIVE for such a call answers SUCCESS and then sends CALL_CANCEL. Without this, a side that had ended a call in silence would keep the other side in it by answering its CALL_ALIVE.
+- **CALL_CANCEL.** The caller abandons the call before it is answered. Either side also sends CALL_CANCEL in answer to a message about a call that it does not know or that has ended: a side that receives CALL_RINGING, CALL_ACCEPT or CALL_ALIVE for such a call answers SUCCESS and then sends CALL_CANCEL. Without this, a side that had ended a call in silence would keep the other side in it by answering its CALL_ALIVE.
 - **CALL_HANG_UP.** Either side ends an answered call.
 - **CALL_ALIVE.** Each side sends CALL_ALIVE every 2 s until the call ends: the callee from the time it sends CALL_RINGING, and the caller from the time it receives CALL_RINGING.
 
@@ -241,7 +241,7 @@ Apart from that `reason`, these messages carry only the common fields.
 
 The silence timer runs for the callee from the ring, and for the caller from its receipt of CALL_RINGING, and it continues through the call.
 
-**When a command gets no response** after three tries (§3.2):
+**When a command gets no response** after three attempts (§3.2):
 
 | Command | Result |
 |---------|--------|
@@ -310,24 +310,24 @@ A stream can run only if its talker and its listener use the same stream format 
 
 **Who chooses.** The caller chooses the class of each stream. It may choose Class A only if the callee's CALL_PROBE response set CLASS_A; a caller that does not know the callee's flags uses Class B. It states its choice with its streams, in its response to CALL_RINGING. The callee uses the same format and class, stream for stream, for its own outputs. For MJPEG, the same format means the same picture size; the RFC 2435 type may differ, because every listener accepts both types (Basic Video Profile).
 
-**Falling back to Class B.** Every call endpoint supports Class B for each of its call streams (§2.2), so the two ends can always meet there.
+**Falling back to Class B.** Every call endpoint supports Class B for each of its call streams (§2.2), so the two sides can always match a stream in Class B.
 
 - A callee that cannot receive a stream in the format or class that the caller stated, or cannot send in it, states that stream in Class B in its CALL_ACCEPT, in the format that every call endpoint shares: for sound, the format of §2.2, and for pictures, MJPEG at 720p, which every talker offers and every listener accepts (Basic Video Profile).
 - A caller that finds, in CALL_ACCEPT, a stream stated in another format or class than its own changes its own output for that stream to the format and class in CALL_ACCEPT, and does so before it answers CALL_ACCEPT, because the format of an output cannot be changed once it is running. A callee that stated a stream in another format or class than the caller's binds that input only after the caller has answered CALL_ACCEPT with SUCCESS. Each side binds its input in the format agreed.
-- The call fails only if the two ends cannot match a stream even in Class B. The callee then sends CALL_DECLINE with the `reason` NO_MATCHING_FORMAT (§3.7), or the caller sends CALL_HANG_UP with that `reason`, and each side shows that the call could not be made, and not that it was declined.
+- The call fails only if the two sides cannot match a stream even in Class B. The callee then sends CALL_DECLINE with the `reason` NO_MATCHING_FORMAT (§3.7), or the caller sends CALL_HANG_UP with that `reason`, and each side shows that the call could not be made, and not that it was declined.
 
 **After a call preview.** A call that was previewed is answered as §4.8 specifies: the caller's outputs are already running, so the caller does not change them, and the callee's outputs may differ from them in format and class.
 
 ### 4.7 Finding Who Takes Calls
 
-ADP has no field in which an entity could say that it takes calls, so a caller asks each likely entity with CALL_PROBE. The following rules keep that cheap:
+ADP has no field in which an entity could say that it takes calls, so a caller asks each likely entity with CALL_PROBE. The following rules limit the cost of doing so:
 
 - A call entity shall set the VENDOR_UNIQUE_SUPPORTED entity capability in its ADP advertisements.
 - A caller sends CALL_PROBE only to entities that set that capability.
 - A caller may probe an entity once when ADP shows that the entity has appeared or has changed. Otherwise it probes only while it shows its list of people to call.
 - While a caller shows that list, it may probe again from time to time, so that names and flags are current, and it removes an entity that ADP shows as departed or that has stopped answering.
 
-Other entities set VENDOR_UNIQUE_SUPPORTED as well, so the capability narrows the entities to probe but does not pick out call entities. A probe to an entity that takes no calls costs one exchange (informative).
+Other entities set VENDOR_UNIQUE_SUPPORTED as well, so the capability narrows the entities to probe but does not identify call entities. A probe to an entity that takes no calls costs one exchange (informative).
 
 ### 4.8 Call Preview (protocol version 3, proposed)
 

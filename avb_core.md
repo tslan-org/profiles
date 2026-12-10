@@ -1,6 +1,6 @@
 # AVB Core Profile
 
-A profile for talkers, listeners and bridges on a wired AVB network. It lists the smallest set of clarifications to IEEE 802.1AS and IEEE 802.1Q stream reservation that devices need in order to synchronize, reserve and connect reliably, regardless of the domain (audio, video, voice assist, robotics, etc.).
+A profile for talkers, listeners and bridges on a wired AVB network. It lists the smallest set of clarifications to IEEE 802.1AS and IEEE 802.1Q stream reservation that devices need in order to synchronize, reserve and connect reliably, regardless of the domain (for example audio, video, voice assist or robotics).
 
 Version: 0.9-draft
 
@@ -32,7 +32,7 @@ Unless a requirement names a role, it applies to all three.
 
 §4 lets a talker advertise a stream at all times, and lets a listener connect from the advertisement alone. Some talkers advertise a stream only after a listener has probed it, and some listeners learn a stream's parameters from the answer to their probe. This profile therefore requires a talker to answer a probe, and recommends that a listener send one, so that its devices and such devices can connect to each other (§4.4).
 
-The AVB Lite Profile specifies what an endpoint does when it is connected to a non-AVB bridge, and the AVB Wireless Profile specifies what a wireless endpoint and wireless bridge does. Where they differ from this profile, they say so.
+The AVB Lite Profile specifies what an endpoint does when it is connected to a non-AVB bridge, and the AVB Wireless Profile specifies what a wireless endpoint and a wireless bridge do. Where they differ from this profile, they state the difference.
 
 The tsLAN Robotics Profile uses the Working Clock domain of §2.4, and adds what a robot does when that clock is in holdover or lost. The Working Clock domain (domain 1) is not required of a device that uses only a media clock. The Working Clock domain is intended for time-sensitive applications with requirements that differ from media streaming such as robotics sensor fusion and actuator control.
 
@@ -161,8 +161,8 @@ The query is an IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` / `VENDOR_UNIQUE_RESPON
 
 | Bits  | Field | Value |
 |-------|-------|-------|
-| 47–12 | MA-S OUI | `0x8C1F6436C` |
-| 11–0  | Sub-protocol identifier | `0x00A` |
+| 47 to 12 | MA-S OUI | `0x8C1F6436C` |
+| 11 to 0  | Sub-protocol identifier | `0x00A` |
 
 On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 0A`.
 
@@ -170,7 +170,7 @@ The command and the response both begin with the following fields after `protoco
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
-| 0 | 2 | `u` (bit 15), `command_type` (bits 14–0) | `u` is 0; `command_type` is `0x0000`, GET_WORKING_CLOCK_STATUS |
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14 to 0) | `u` is 0; `command_type` is `0x0000`, GET_WORKING_CLOCK_STATUS |
 | 2 | 2 | `descriptor_type` | AVB_INTERFACE (`0x0009`) |
 | 4 | 2 | `descriptor_index` | The AVB_INTERFACE descriptor to which the status applies |
 
@@ -211,16 +211,16 @@ A device implements MRP, MSRP and MVRP as IEEE 802.1BA and IEEE 802.1Q require. 
 | JoinTime | 200 ms | 180 ms | 240 ms |
 | `leavealltimer` | 10 s to 15 s | 9.5 s | 15.5 s |
 
-**LeaveTime and immediate Leave.** Two changes to the way a registration ends make a reservation both more robust and quicker to release, and they go together:
+**LeaveTime and immediate Leave.** Two changes to the way a registration ends go together:
 
 - a LeaveTime of 5 s, within 4.5 s to 7.5 s, where IEEE 802.1Q-2022 Table 10-7 gives 600 ms to 1000 ms. The longer time keeps a registration through a brief loss of MRPDUs, which would otherwise drop the stream;
 - an immediate Leave: one transition of the MRP Registrar state machine (IEEE 802.1Q-2022 Table 10-4) is changed, so that on receiving a Leave while in the IN state, the Registrar passes directly to MT and indicates the Leave, instead of starting the leave timer and passing to LV. A device then learns at once that a stream has been withdrawn, although its LeaveTime is 5 s.
 
 A device should implement both. A device that does not shall keep the LeaveTime of IEEE 802.1Q-2022 Table 10-7, and shall not use the 5 s LeaveTime without the immediate Leave: with the long LeaveTime alone, each withdrawal waits 5 s at every hop before it is passed on, and the talker keeps sending for that time.
 
-A device that implements the immediate Leave applies it to MSRP Talker and Listener attributes only, and not to MSRP Domain attributes or to MVRP. A device that stops a stream may send a Leave for its Domain attributes and declare them again a moment later; with an immediate Leave, the port would be a boundary of the SRP domain in between, and every stream of the class through it would fail.
+A device that implements the immediate Leave applies it to MSRP Talker and Listener attributes only, and not to MSRP Domain attributes or to MVRP. A device that stops a stream may send a Leave for its Domain attributes and declare them again shortly afterwards; with an immediate Leave, the port would be a boundary of the SRP domain in between, and every stream of the class through it would fail.
 
-The immediate Leave is a recommendation and not a requirement because some bridges send a Leave for an attribute and declare it again shortly afterwards, as on a change of TSpec. A device with the immediate Leave then loses the registration for a moment and the stream has to be admitted again, where the leave timer of IEEE 802.1Q would have covered the gap. A talker has lost its stream for 3 s in this way, after a bridge's Leave and a new declaration 190 ms apart (informative).
+The immediate Leave is a recommendation and not a requirement because some bridges send a Leave for an attribute and declare it again shortly afterwards, as on a change of TSpec. A device with the immediate Leave then loses the registration briefly and the stream has to be admitted again, where the leave timer of IEEE 802.1Q would have covered the gap. A talker has lost its stream for 3 s in this way, after a bridge's Leave and a new declaration 190 ms apart (informative).
 
 **MRPDU size.** A device that has more declarations for a port than fit in one MRPDU shall send them in several MRPDUs, each within the frame size of the link. Because MSRP passes Talker declarations to every port, a bridge port can carry about 50 of them in one frame, and a network with more streams than that is not unusual (informative).
 
@@ -245,7 +245,7 @@ Two ports exchange streams of an SR class only if they declare the same priority
 
 These rules apply to every SR class, because the tsLAN profiles between them use Classes A, B and C.
 
-Which classes a device supports is for the profile that specifies its streams to say. One device may support Classes A and B, and another Class C alone. A bridge supports every class that crosses it. IEEE 802.1Q-2022 defines Classes C to G but gives them no default priority or interval, so a network that uses Class C sets the same priority and interval on every device, and the Domain declaration carries the priority and VLAN but not the interval (Robotics TSCF Streams Profile, §5.1).
+The profile that specifies a device's streams states which classes the device supports. One device may support Classes A and B, and another Class C alone. A bridge supports every class that crosses it. IEEE 802.1Q-2022 defines Classes C to G but gives them no default priority or interval, so a network that uses Class C sets the same priority and interval on every device, and the Domain declaration carries the priority and VLAN but not the interval (Robotics TSCF Streams Profile, §5.1).
 
 ### 3.3 VLAN Membership
 
@@ -290,7 +290,7 @@ This section applies to every AVTP stream, whatever it carries: audio, video, se
 
 A statically provisioned stream is one whose address, reservation and forwarding entries are configured in the talker, the listener and the bridges in advance, so that it runs without waiting for MSRP. The core command and state streams of the Robotics Profile are of this kind (Robotics Profile, §6.1); where the streams of a tool that is attached to a robot while it runs are reserved with MSRP, this whole section applies to them.
 
-Probing exists so that devices of this profile connect to devices that advertise a stream only on request. Where no such device is present, a talker still answers the probe, as IEEE 1722.1 requires of any talker, and a listener's probe does no harm (informative).
+Probing exists so that devices of this profile connect to devices that advertise a stream only on request. Where no such device is present, a talker still answers the probe, as IEEE 1722.1 requires of any talker, and a listener's probe has no adverse effect (informative).
 
 ### 4.1 Binding
 
@@ -392,7 +392,7 @@ The IEEE standards already contain the following requirements. This profile adds
 
 ## 7. Comparison with the IEEE Standards (informative)
 
-This table relates each requirement of §2 to §4 to the IEEE standards. The last column notes where a requirement goes beyond, narrows or departs from IEEE 802.1AS-2020, IEEE 802.1Q-2022, IEEE 802.1BA, IEEE 1722-2016 or IEEE 1722.1-2021; "None" means that it lies within what those standards specify or allow.
+The last column notes where a requirement of §2 to §4 goes beyond, narrows or departs from IEEE 802.1AS-2020, IEEE 802.1Q-2022, IEEE 802.1BA, IEEE 1722-2016 or IEEE 1722.1-2021; "None" means that it lies within what those standards specify or allow.
 
 | Requirement | Section | Interaction with IEEE standards |
 |-------------|---------|---------------------------------|
