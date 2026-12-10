@@ -278,7 +278,7 @@ A SENSOR_MAP (IEEE 1722.1-2021 §7.2.21), or GET_SENSOR_MAP for dynamic mappings
 
 ### 7.4 Connection
 
-An ATDECC controller connects these streams with ACMP, like any other streams. It should connect a talker's stream to a listener only if every cluster that the listener maps has the same format as the talker's cluster for the same signal.
+An ATDECC controller connects these streams with ACMP, like any other streams. It shall connect a talker's stream to a listener only if every cluster that the listener maps has the same format as the talker's cluster for the same signal.
 
 ---
 
