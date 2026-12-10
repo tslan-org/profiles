@@ -41,7 +41,6 @@ The tsLAN Robotics Profile uses the Working Clock domain of §2.4, and adds what
 The following points are open in this draft:
 
 - **Bridges.** Whether this profile covers bridges at all, and which of the MRP requirements of §3.1 apply to them, is not settled.
-- **Working Clock status query.** The query of §2.5 is new and is a recommendation. Its sub-protocol identifier, `0x00A`, has to be entered in the registry.
 - **Leave timing.** The 5 s LeaveTime and the immediate Leave of §3.1 depart from IEEE 802.1Q, and are recommendations. They need testing against a wider range of bridges before they could become requirements.
 
 ---
