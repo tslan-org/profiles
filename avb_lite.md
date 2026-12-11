@@ -60,7 +60,7 @@ A compliant 802.1AS bridge terminates the Pdelay protocol at its boundary clock 
 
 ### 2.2 Fallback Conditions
 
-An endpoint shall arm fallback detection on every Ethernet link-up event. Three conditions are evaluated in parallel and continuously for the lifetime of the link. The first condition to fire triggers fallback to AVB Lite:
+An endpoint shall arm fallback detection on every Ethernet link-up event. Three conditions shall be evaluated in parallel and continuously for the lifetime of the link. The first condition to fire triggers fallback to AVB Lite:
 
 1. **Endpoint TLV detected.** A `Pdelay_Req`, `Pdelay_Resp`, or `Pdelay_Resp_Follow_Up` arrives carrying the Endpoint Declaration TLV defined in §2.1. This indicates that the sender of the message is also an endpoint, and therefore that no AVB-aware bridge sits between the two devices.
 2. **Nine consecutive `Pdelay_Req` attempts unanswered.** This mirrors the 802.1AS-2020 §11.5.3 `allowedLostResponses` default of 9: the same counter that sets `asCapable` to false at the gPTP layer also triggers fallback at the profile layer. The counter is reset to zero whenever a `Pdelay_Resp` is received. This condition indicates either an isolated link or a network with no compliant peer. (Earlier revisions of this profile used 3, the 802.1AS-2011 value. Field experience showed that a transient ingress loss of about 3 s on a healthy AVB link could trip the fallback latch, which §2.2.1 then makes permanent until a link-flap.)
@@ -101,7 +101,7 @@ The beacon `Pdelay_Req` shall be sent to the gPTP destination MAC address `01:80
 The beacon `Pdelay_Req` is informational only:
 
 - It is sent to the bridge-group multicast address `01:80:C2:00:00:0E`.
-- The transmitting endpoint does not expect, track, or process any `Pdelay_Resp` to a beacon frame.
+- The transmitting endpoint shall not expect, track, or process any `Pdelay_Resp` to a beacon frame.
 - The beacon shall set `messageType` to `PDELAY_REQ`, with the gPTP `SDOID_GPTP` flag, so that receivers in gPTP mode parse it as a normal `Pdelay_Req`.
 - The beacon's `sequenceId` shall continue the endpoint's `Pdelay_Req` sequence, so that packet captures remain coherent; no response is matched to it.
 - A receiver in gPTP mode that receives the beacon shall treat it exactly as it treats a §2.1 Endpoint Declaration TLV in any other Pdelay message: the §2.2 condition 1 signal fires, and that receiver also falls back.
@@ -157,7 +157,7 @@ The same protocol carries SET_LITE_CONFIG (`command_type` `0x0001`), which a con
 | 4 | 1 | `config_flags` | Bit 0 ESCALATION_ALLOWED: talkers on the interface may escalate streams to multicast (§6). All other bits are zero. |
 | 5 | 3 | reserved | 0 |
 
-The response carries the configuration that the interface has after the command. Its `status` is SUCCESS; NO_SUCH_DESCRIPTOR for an `avb_interface_index` that the endpoint does not have; BAD_ARGUMENTS if a reserved bit is set; ENTITY_ACQUIRED or ENTITY_LOCKED if another controller has acquired or locked the entity, as for the AEM SET commands; or NOT_IMPLEMENTED from an endpoint that does not support AVB Lite. The configuration persists across restarts. Escalation is not allowed until a controller or the operator allows it. Any change is reported with an unsolicited GET_LITE_STATUS response.
+The response carries the configuration that the interface has after the command. Its `status` is SUCCESS; NO_SUCH_DESCRIPTOR for an `avb_interface_index` that the endpoint does not have; BAD_ARGUMENTS if a reserved bit is set; ENTITY_ACQUIRED or ENTITY_LOCKED if another controller has acquired or locked the entity, as for the AEM SET commands; or NOT_IMPLEMENTED from an endpoint that does not support AVB Lite. The configuration shall persist across restarts. Escalation shall not be allowed until a controller or the operator allows it. Any change shall be reported with an unsolicited GET_LITE_STATUS response.
 
 ### 2.5 Start-up Sequences (informative)
 
@@ -428,16 +428,16 @@ Required behavior:
    only if escalation is allowed on its interface (§2.4, Configuration),
    which by default it is not. Otherwise, it shall refuse each further listener
    with failure code 2, Insufficient Bridge resources (§6 item 10). An
-   escalated stream returns to unicast once its Ready listeners again fit
+   escalated stream shall return to unicast once its Ready listeners again fit
    within the fan-out limit. The talker's `cvu_srp_talker` declaration
-   always shows the current mode
+   shall always show the current mode
    ([Declaration content](#declaration-content)): `00:00:00:00:00:00` while
    the stream is sent unicast, or the multicast address once it has
-   escalated. To escalate, a talker declares the multicast address and
-   moves the stream's frames to that address JoinTime later, by which time
-   its listeners have received the declaration. To return to unicast, it
-   first moves the frames back to each listener's own address and then
-   declares `00:00:00:00:00:00`. Listeners follow the declared address and
+   escalated. To escalate, a talker shall declare the multicast address and
+   move the stream's frames to that address JoinTime later, by which time
+   its listeners have received the declaration. To return to unicast, it shall
+   first move the frames back to each listener's own address and then
+   declare `00:00:00:00:00:00`. Listeners shall follow the declared address and
    update their address filtering without tearing down the stream.
    Escalation should be allowed only where the media VLAN is confined, on an
    isolated segment or at a managed-switch boundary, because a non-AVB
@@ -474,7 +474,7 @@ The media VLAN ID shall be configurable, and every AVB Lite device in a system u
 
 Untagged media streams may be supported on simple networks, but they carry no priority; VLAN 0 is preferred on such networks.
 
-An endpoint receives frames in the media VLAN for as long as it runs AVB Lite, whether or not it is listening to a stream, because other endpoints' CVU SRP messages arrive there: both their talkers' broadcast declarations and the listeners' declarations sent to it. While VLAN filtering is on, many network interfaces drop, in hardware, frames of any VLAN that nothing on the computer has registered; the Intel I210 does so by default. An endpoint with such an interface adds the media VLAN to the interface's filter, or turns the filter off, as promiscuous reception does on some interfaces. Otherwise, it hears none of the other endpoints' talkers or listeners.
+An endpoint shall receive frames in the media VLAN for as long as it runs AVB Lite, whether or not it is listening to a stream, because other endpoints' CVU SRP messages arrive there: both their talkers' broadcast declarations and the listeners' declarations sent to it. While VLAN filtering is on, many network interfaces drop, in hardware, frames of any VLAN that nothing on the computer has registered; the Intel I210 does so by default. An endpoint with such an interface shall add the media VLAN to the interface's filter, or turns the filter off, as promiscuous reception does on some interfaces. Otherwise, it hears none of the other endpoints' talkers or listeners.
 
 ### Priority tags
 
@@ -587,5 +587,15 @@ A device is AVB Lite conformant if it:
 - LITE-06: Keeps EEE and PAUSE off its own link.
 - LITE-07: Sends the Grandmaster Link TLV in its Announce messages, if it can be grandmaster.
 - LITE-08: Maintains presentation-time accuracy within ±2× the [§5 sync target](#expected-sync-performance) under nominal load.
+- LITE-09: Appends the Endpoint Declaration TLV to every `Pdelay_Req`, `Pdelay_Resp` and `Pdelay_Resp_Follow_Up` it sends, and recognizes the TLV with a `tlvType` of either `0x8000` or `0x0003` ([§2.1](#21-endpoint-declaration-tlv)).
+- LITE-10: Evaluates the three fallback conditions from every link-up for as long as the link is up, falls back to AVB Lite when the first of them fires, and then stays in AVB Lite, without MSRP reservations, until the next link-up or an external restart of its PTP ([§2.2](#22-fallback-conditions)).
+- LITE-11: Stays in standard AVB operation while none of the fallback conditions is met, unless the operator or a controller configures it otherwise (recommended) ([§2.2](#22-fallback-conditions)).
+- LITE-12: After fallback, sends a beacon `Pdelay_Req` carrying the Endpoint Declaration TLV to `01:80:C2:00:00:0E` every 3 s, formed as a gPTP `Pdelay_Req` that continues its `sequenceId` sequence, and neither expects nor processes a response to it ([§2.3](#23-post-fallback-endpoint-beacon)).
+- LITE-13: Sends the GET_LITE_STATUS response unsolicited to each registered controller when any field other than `offset_from_grandmaster` changes, including after a change of configuration, and when the offset crosses 50 µs in either direction ([§2.4](#24-mode-reporting)).
+- LITE-14: Keeps the SET_LITE_CONFIG configuration across restarts, and does not allow escalation until a controller or the operator allows it ([§2.4](#24-mode-reporting)).
+- LITE-15: As a talker, sends each admitted stream unicast to the MAC address of each listener, one copy per listener up to its fan-out limit, returns an escalated stream to unicast once its Ready listeners fit within that limit, and declares the destination address currently in use, changing the declaration and the frames in the order given for each direction ([Stream transport addressing](#stream-transport-addressing)).
+- LITE-16: As a listener, accepts stream frames sent to its own MAC address and, while the talker declares a multicast address, frames sent to that address, matches streams by `stream_id`, and follows a change of the declared address without tearing down the stream ([Stream transport addressing](#stream-transport-addressing)).
+- LITE-17: Has a configurable media VLAN ID, with a default of 2, and accepts 0 for priority-only tagging ([§7](#7-forwarding--qos)).
+- LITE-18: Receives frames in the media VLAN for as long as it runs AVB Lite, whether or not it is listening to a stream, adding the media VLAN to its interface's VLAN filter or turning the filter off where needed, and with media VLAN 0 also accepts untagged media frames ([§7](#7-forwarding--qos)).
 
 A baseline network is AVB Lite conformant if every switch in the media path behaves as [Baseline networks](#baseline-networks-unmanaged-switches) assumes. An enhanced network is AVB Lite conformant if every switch in the media path is configured as [Enhanced networks](#enhanced-networks-managed-switch-configuration) specifies.
