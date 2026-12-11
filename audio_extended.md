@@ -29,7 +29,7 @@ Each class sends one frame per class interval, so a frame holds more samples at 
 | A | 6 | 12 | 24 |
 | B | 12 | 24 | 48 |
 
-As in the Basic Audio Profile, a stream size is required in an SR class only if its frames fit in one Ethernet frame. The largest stream size in each class is:
+As in the Basic Audio Profile, a stream size is required in an SR class only if its frames fit in one Ethernet frame. Talkers and listeners shall therefore support, at each sample rate and in each SR class, the 2-channel stream, and the 8-channel stream where its frames fit. The largest stream size in each class is:
 
 | Sample rate | Class A | Class B |
 |-------------|---------|---------|

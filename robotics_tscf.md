@@ -31,7 +31,7 @@ Control laws, functional safety, and media-like sensors such as cameras and micr
 
 ### 1.2 Relation to Other Profiles
 
-- **AVB Core Profile:** every sensor talker, actuator listener, motion controller and bridge meets the AVB Core Profile. This profile adds Class C and its reservation (§5).
+- **AVB Core Profile:** every sensor talker, actuator listener, motion controller and bridge shall meet the AVB Core Profile. This profile adds Class C and its reservation (§5).
 - **Basic Audio Profile:** a sensor channel sampled faster than 4 kHz, such as a contact microphone or a tactile vibration pickup, is treated as audio for transport purposes and is carried as an AAF stream under the Basic Audio Profile (informative).
 - **Basic Video Profile:** sensors that produce images, such as cameras and optical tactile sensors, use the Basic Video Profile.
 - **Robotics Profile:** the Robotics Profile's joint command and joint state arrays are control streams of this profile (§2.3), with `gpc_msg_id` `8C:1F:64:36:C0:08` as their cluster format. The data from its IMUs, force/torque sensors and tactile maps can be carried as sensor streams of this profile. Its safety heartbeat and safety state machine remain defined in the Robotics Profile, and the Working Clock that it uses is defined in the AVB Core Profile (§2.4).
@@ -81,9 +81,9 @@ Sensor, event and setpoint streams shall carry values in `ACF_SENSOR` messages (
 | `message_timestamp` | The acquisition time (§4.2) |
 | `sensor_msg_payload` | The values, in the order of the value format |
 
-- **Sensor stream:** sent every sample period, whether or not the values have changed.
-- **Event stream:** sent only when the sensor talker detects an event, such as a contact, a slip or a threshold crossing. Each message carries the values that triggered it, and its `message_timestamp` gives the time at which the event happened. What counts as an event is set by the sensor talker's maker or through the sensor talker's CONTROL descriptors.
-- **Setpoint stream:** sent every control cycle. An actuator listener shall apply the values at the stream's presentation time (§4.1). Setpoint streams are suited to actuators that are driven by plain values, such as a joint position or a valve opening (informative).
+- **Sensor stream:** shall be sent every sample period, whether or not the values have changed.
+- **Event stream:** shall be sent only when the sensor talker detects an event, such as a contact, a slip or a threshold crossing. Each message shall carry the values that triggered it, and its `message_timestamp` gives the time at which the event happened. What counts as an event is set by the sensor talker's maker or through the sensor talker's CONTROL descriptors.
+- **Setpoint stream:** shall be sent every control cycle. An actuator listener shall apply the values at the stream's presentation time (§4.1). Setpoint streams are suited to actuators that are driven by plain values, such as a joint position or a valve opening (informative).
 
 Setpoint streams use `ACF_SENSOR` rather than `ACF_SENSOR_BRIEF` so that sensor, event and setpoint streams share one message type and one stream format (§7.1). As a result, setpoint streams carry 8 unused timestamp octets per message (informative).
 
@@ -103,8 +103,8 @@ Control streams shall carry `ACF_GPC` messages (IEEE 1722-2016 §9.4.7). They ar
 
 The value formats of this profile shall carry each value as an IEEE 754 binary32 value in big-endian byte order, in the SI unit that the format specifies.
 
-- **Sensor and event streams:** a value that a sensor cannot provide for a sample, such as the value of an axis that is out of range, shall be sent as a quiet NaN, and a listener treats it as missing.
-- **Setpoint streams:** a motion controller does not send NaN. An actuator listener shall treat a NaN setpoint as invalid, and shall handle it in the same way as a setpoint lost with its frame.
+- **Sensor and event streams:** a value that a sensor cannot provide for a sample, such as the value of an axis that is out of range, shall be sent as a quiet NaN, and a listener shall treat it as missing.
+- **Setpoint streams:** a motion controller shall not send NaN. An actuator listener shall treat a NaN setpoint as invalid, and shall handle it in the same way as a setpoint lost with its frame.
 - **Control streams:** NaN handling is specified by the defining profile; the Robotics Profile rejects a joint command that contains a NaN.
 - Vectors are expressed in the sensor's own right-handed coordinate frame, as documented by its maker (informative).
 
@@ -130,7 +130,7 @@ A value format is identified by an EUI-48, which is carried as the cluster forma
 
 The same formats are used in sensor, event and setpoint streams: for example, a joint position cluster in a setpoint stream carries target positions (informative).
 
-**Value counts.** For a format of 1 to 128 values, a talker keeps a cluster's `num_sensors` fixed while the stream is running. Value *i* belongs to the cluster's *i*th joint, taxel or point, in the order documented by the talker's maker. A listener shall use the values at the indices it is configured to use, shall treat an index at or beyond `num_sensors` as missing, and shall ignore all other values. The IEEE 1722.1-2021 SENSOR_CLUSTER descriptor has no field for a value count, so motion controllers and actuator listeners learn the count from configuration or from the first message they receive (informative).
+**Value counts.** For a format of 1 to 128 values, a talker shall keep a cluster's `num_sensors` fixed while the stream is running. Value *i* belongs to the cluster's *i*th joint, taxel or point, in the order documented by the talker's maker. A listener shall use the values at the indices it is configured to use, shall treat an index at or beyond `num_sensors` as missing, and shall ignore all other values. The IEEE 1722.1-2021 SENSOR_CLUSTER descriptor has no field for a value count, so motion controllers and actuator listeners learn the count from configuration or from the first message they receive (informative).
 
 ---
 
@@ -153,7 +153,7 @@ Timestamps are expressed in the time of the gPTP domain that the entity's clock 
 
 ### 4.4 Rates
 
-Sensor streams run at 1 Hz to 4 kHz, and setpoint and control streams at 10 Hz to 4 kHz. The highest event rate of an event stream is at most 4 kHz. A cluster's rate is the `current_sampling_rate` of its SENSOR_CLUSTER (this profile's §7.2).
+Sensor streams shall run at 1 Hz to 4 kHz, and setpoint and control streams at 10 Hz to 4 kHz. The highest event rate of an event stream shall be at most 4 kHz. A cluster's rate is the `current_sampling_rate` of its SENSOR_CLUSTER (this profile's §7.2).
 
 ---
 
@@ -217,8 +217,8 @@ This profile leaves priority 7 for safety profiles to use, for example for the R
 
 A talker learns which SR classes are available on its port from the MSRP Domain declarations it receives (IEEE 802.1Q-2022 §35.2.2.9).
 
-- **Setpoint, control and event streams, and sensor streams that feed a control loop:** Class C if the talker's port declares Class C, and Class A if it does not.
-- **Other sensor streams:** Class B, or Class A if they need its lower latency.
+- **Setpoint, control and event streams, and sensor streams that feed a control loop:** shall use Class C if the talker's port declares Class C, and Class A if it does not.
+- **Other sensor streams:** shall use Class B, or Class A if they need its lower latency.
 
 For Class B, a talker sets the CLASS_B flag in its STREAM_INFO as usual.
 
@@ -294,12 +294,25 @@ An ATDECC controller connects these streams with ACMP, like any other streams. I
 | TSCF-05 | Takes the Class C priority and VID from the Domain declaration, using 6 and 2 until it receives one, and counts frames against the SRP domain's Class C interval | §5.1 |
 | TSCF-06 | Packs the clusters of one sample instant into one AVTPDU, and sends one stream per rate | §6 |
 | TSCF-07 | Describes each stream with the TSCF stream format, SENSOR_CLUSTERs and a sensor mapping | §7 |
+| TSCF-23 | Sends a sensor stream every sample period, whether or not the values have changed, and an event stream only when it detects an event, with the values that triggered it | §2.2 |
+| TSCF-24 | Keeps a cluster's `num_sensors` fixed while the stream is running | §3.3 |
+| TSCF-25 | Sends sensor streams at 1 Hz to 4 kHz, and event streams at a highest event rate of at most 4 kHz | §4.4 |
+| TSCF-26 | Keeps each AVTPDU to 676 octets or less (recommended) | §6 |
 | | **Motion controller** | |
 | TSCF-08 | Sends setpoint streams as TSCF streams of `ACF_SENSOR` messages, or control streams as TSCF streams of `ACF_GPC` messages with a registered `gpc_msg_id` | §2 |
 | TSCF-09 | Sets each AVTPDU's presentation time to the time at which its values apply | §4.1 |
 | TSCF-10 | Uses SR class C if its port declares Class C, and Class A otherwise or if the Class C reservation fails | §5 |
 | TSCF-11 | Takes the Class C priority and VID from the Domain declaration, using 6 and 2 until it receives one, and counts frames against the SRP domain's Class C interval | §5.1 |
 | TSCF-12 | Sends one setpoint or control stream per actuator group | §6 |
+| TSCF-27 | Sends a setpoint stream every control cycle | §2.2 |
+| TSCF-28 | Does not send NaN in a setpoint stream | §3.1 |
+| TSCF-29 | Treats a NaN value in a sensor or event stream as missing | §3.1 |
+| TSCF-30 | Keeps a cluster's `num_sensors` fixed while the stream is running | §3.3 |
+| TSCF-31 | Uses the configured indices of a received cluster whose format allows a variable number of values, and treats absent indices as missing | §3.3 |
+| TSCF-32 | Sends setpoint and control streams at 10 Hz to 4 kHz | §4.4 |
+| TSCF-33 | Declares a TSpec that conforms to §5.3 | §5.3 |
+| TSCF-34 | Keeps each AVTPDU to 676 octets or less (recommended) | §6 |
+| TSCF-35 | Describes each stream with the TSCF stream format, SENSOR_CLUSTERs and a sensor mapping | §7 |
 | | **Actuator listener** | |
 | TSCF-13 | Applies setpoint and control values at their presentation time | §4.1 |
 | TSCF-14 | Treats a NaN setpoint as invalid, in the same way as a lost setpoint, and, for control streams, follows the defining profile | §3.1 |

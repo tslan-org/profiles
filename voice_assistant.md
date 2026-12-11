@@ -81,13 +81,13 @@ An assistant that talks to an endpoint with one speaker sends the same signal on
 
 ### 2.4 Standing Connections
 
-On networks where MSRP propagates slowly, binding a stream can take seconds. An assistant shall therefore keep its streams with an endpoint bound between conversations, and shall silence them with the gates of SET_VOICE_STATE (§4.5) rather than unbinding them. An endpoint should store its bindings and restore them after a restart without waiting for a controller.
+On networks where MSRP propagates slowly, binding a stream can take seconds. An assistant shall therefore keep its streams with an endpoint bound between conversations, and shall silence them with the gates of SET_VOICE_STATE (§4.5) rather than unbinding them. An endpoint shall store its bindings and restore them after a restart without waiting for a controller.
 
 ---
 
 ## 3. Voice Activity in the Capture Stream
 
-While the capture stream's current format is INT_32BIT with a `bit_depth` of 32, a voice endpoint that sets AUX (§4.3) shall write a voice activity byte into the low 8 bits of every channel 1 sample. In a stream whose `bit_depth` is 24, it shall write no such byte, because IEEE 1722-2016 §7.3.4 requires every unused sample bit to be zero.
+While the capture stream's current format is INT_32BIT with a `bit_depth` of 32, a voice endpoint that sets AUX (§4.3) shall write a voice activity byte into the low 8 bits of every channel 1 sample. In a stream whose `bit_depth` is 24, it shall write no such byte and shall leave the unused low 8 bits of every sample zero, as IEEE 1722-2016 §7.3.4 requires.
 
 The voice then occupies the upper 24 bits of the sample, and the byte describes the same sample that carries it:
 
@@ -98,7 +98,7 @@ The voice then occupies the upper 24 bits of the sample, and the byte describes 
 | 0 | `voice` | 1 while the endpoint detects voice activity |
 
 - The endpoint shall write the byte after all gain and processing on channel 1, so that no later stage alters it.
-- The byte is zero while no one is speaking. If a wireless hop saves airtime by leaving out zero low bytes, using an encapsulation that both ends support (AVB Wireless Profile, §3.7), it still saves that airtime during silence (informative).
+- The byte shall be zero while no one is speaking. If a wireless hop saves airtime by leaving out zero low bytes, using an encapsulation that both ends support (AVB Wireless Profile, §3.7), it still saves that airtime during silence (informative).
 - The low bytes of other channels shall remain zero unless their kind specifies otherwise.
 - An assistant that uses the byte shall read it from the raw 32-bit sample, before any conversion to 32-bit floating point. Floating point keeps 24 significant bits, so in any sample louder than about −42 dBFS it can no longer carry the byte intact (informative).
 - A listener that does not implement this profile plays the byte as audio: at most 255 units on a 2^31 full scale, which is below −138 dBFS (informative).
@@ -136,11 +136,11 @@ After `protocol_id`, every command and every response starts with the same field
 | `0x0002` | SET_VOICE_STATE | §4.5 |
 | `0x0003` | VOICE_EVENT | §4.6 |
 
-A response's `status` shall take the values of IEEE 1722.1-2021 Table 7-141, under the same names; values of 2 and above lie in the vendor-defined range of IEEE 1722.1-2021 Table 9-6. The values used are: SUCCESS; NOT_IMPLEMENTED for a `command_type` that the endpoint does not support; NO_SUCH_DESCRIPTOR for a `stream_output_index` that the entity does not have; NOT_SUPPORTED for a STREAM_OUTPUT that is not the capture stream of a voice unit; BAD_ARGUMENTS when a reserved bit is set or a value is out of range; and ENTITY_ACQUIRED or ENTITY_LOCKED for SET_VOICE_STATE when another controller has acquired or locked the entity, as for AEM SET commands.
+A response's `status` shall take the values of IEEE 1722.1-2021 Table 7-141, under the same names; values of 2 and above lie in the vendor-defined range of IEEE 1722.1-2021 Table 9-6. The values used are: SUCCESS; NOT_IMPLEMENTED for a `command_type` that the endpoint does not support; NO_SUCH_DESCRIPTOR for a `stream_output_index` that the entity does not have; NOT_SUPPORTED for a STREAM_OUTPUT that is not the capture stream of a voice unit; BAD_ARGUMENTS when a reserved bit is set or a value is out of range; and ENTITY_ACQUIRED or ENTITY_LOCKED for SET_VOICE_STATE when another controller has acquired or locked the entity, as for AEM SET commands. An endpoint shall set the reserved bits and the reserved fields of its responses to zero.
 
 An endpoint shall answer every command within 240 ms, or extend that time by sending IN_PROGRESS responses every 120 ms, as IEEE 1722.1-2021 §9.3.2.6 requires for ATDECC commands.
 
-An endpoint shall send its unsolicited responses to each controller that has registered for unsolicited notifications (IEEE 1722.1-2021 §7.4.37 REGISTER_UNSOLICITED_NOTIFICATION). An assistant shall register with every voice endpoint that it serves.
+An endpoint shall send its unsolicited responses to each controller that has registered for unsolicited notifications (IEEE 1722.1-2021 §7.4.37 REGISTER_UNSOLICITED_NOTIFICATION). An assistant shall run an ATDECC controller, and shall register for unsolicited notifications with every voice endpoint that it serves.
 
 ### 4.3 GET_VOICE_CAPABILITIES
 
@@ -195,7 +195,7 @@ An endpoint shall send this response unsolicited whenever any field other than `
 
 ### 4.5 SET_VOICE_STATE
 
-SET_VOICE_STATE carries the assistant's commands to a voice unit. Both the command and the response carry the following fields:
+SET_VOICE_STATE carries the assistant's commands to a voice unit. While a gate is set, the endpoint shall send silence in the capture stream or play silence instead of the playback stream, and shall keep the stream bound and its reservation in place. An endpoint that sets LOCAL_PLAYBACK (§4.3) shall act on DUCK_LOCAL and STOP_LOCAL, and an endpoint that sets INDICATOR shall show the indicator state that the command sets. Both the command and the response carry the following fields:
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
@@ -203,9 +203,9 @@ SET_VOICE_STATE carries the assistant's commands to a voice unit. Both the comma
 | 5 | 1 | `indicator` | What the endpoint shows: 0 idle, 1 listening, 2 thinking, 3 speaking, 4 muted, 5 attention. Other values are reserved |
 | 6 | 2 | reserved | 0 |
 
-- The response carries the state that results from the command.
+- The response shall carry the state that results from the command.
 - An endpoint should act on the command within 5 ms of receiving it, and should apply its gates at a block boundary.
-- An endpoint that lacks INDICATOR or LOCAL_PLAYBACK accepts the fields that it cannot act on and reports them with the values that the command set.
+- An endpoint that lacks INDICATOR or LOCAL_PLAYBACK shall accept the fields that it cannot act on and shall report them with the values that the command set.
 - The state shall not persist: after a restart, both gates are open, nothing is ducked, and the indicator is idle.
 - The endpoint shall report a change of state with an unsolicited GET_VOICE_STATUS response.
 
@@ -213,7 +213,7 @@ A gate silences a room without unbinding its streams (§2.4), and conveys a pers
 
 ### 4.6 VOICE_EVENT
 
-VOICE_EVENT reports what the endpoint detects, timestamped on the network's clock. The endpoint shall send each event as an unsolicited response. A command from a controller carries only the common fields and returns the latest event, or `event_type` 0 if there has been no event yet. The response carries the following fields:
+VOICE_EVENT reports what the endpoint detects, timestamped on the network's clock. The endpoint shall send each event as an unsolicited response, with an `event_sequence` one more than that of the previous event and an `event_time` on the PTP timescale that it follows. A command from a controller carries only the common fields and returns the latest event, or `event_type` 0 if there has been no event yet. The response carries the following fields:
 
 | Offset | Length | Field | Value |
 |--------|--------|-------|-------|
@@ -225,7 +225,7 @@ VOICE_EVENT reports what the endpoint detects, timestamped on the network's cloc
 | 20 | 4 | reserved | 0 |
 
 - An endpoint should send an event within 10 ms of detecting it.
-- Unsolicited responses are not acknowledged. An endpoint may send an event again with the same `event_sequence`, and receivers drop the repeats. A gap in `event_sequence` tells the assistant that it has missed an event.
+- Unsolicited responses are not acknowledged. An endpoint may send an event again with the same `event_sequence`, and receivers shall drop the repeats. A gap in `event_sequence` tells the assistant that it has missed an event.
 - `event_time` is a capture time, so the samples that a wake word spans are presented starting at `event_time` − `event_span_ns` + the stream's maximum transit time (informative).
 
 ---
@@ -243,7 +243,7 @@ A voice endpoint shall expose its settings as AEM CONTROL descriptors (IEEE 1722
 | Wake word detection | ENABLE | 0 off, 255 on |
 | Ducking level | GAIN | In dB, 0 or less: how much DUCK_LOCAL lowers the endpoint's own sounds |
 
-An endpoint gives each control a name in its descriptor so that other controllers can display it clearly, and it keeps its settings across restarts. A control that changes the level of channel 1 also changes what the assistant hears; the voice activity byte is written after such a control takes effect (§3).
+An endpoint shall give each control a name in its descriptor so that other controllers can display it clearly, and it shall keep its settings across restarts. A control that changes the level of channel 1 also changes what the assistant hears; the voice activity byte is written after such a control takes effect (§3).
 
 **Playout delay.** A voice endpoint may also report the delay of its playback stream as a read-only CONTROL of a control type defined by this profile, taken from the control-type pool of the AVB Lite Profile's MA-S:
 
@@ -287,8 +287,17 @@ A voice endpoint on an 802.11 hop shall meet the AVB Wireless Profile, and its s
 | VA-12 | Exposes its settings as CONTROL descriptors of standard types, identifies them in its capabilities, and sends unsolicited notifications when they change | §5 |
 | VA-13 | If it offers the playout delay control, reports the delay read-only, in microseconds, with the notifications of §5 | §5 |
 | VA-14 | On a wireless hop, meets the AVB Wireless Profile | §6 |
+| VA-19 | If it sets AUX, sets the byte's `double_talk` bit and `speech_probability` field only if it sets DOUBLE_TALK and SPEECH_PROBABILITY, and writes a byte of zero while no one is speaking | §3 |
+| VA-20 | Sets the MIX bit, the other reserved bits and the reserved fields of its responses to zero | §4.2 to §4.6 |
+| VA-21 | If it sets LOCAL_PLAYBACK, lowers its own sounds by the ducking level on DUCK_LOCAL and stops them on STOP_LOCAL; if it sets INDICATOR, shows the indicator state that the command sets | §4.5 |
+| VA-22 | Returns in the SET_VOICE_STATE response the state that results from the command; if it lacks INDICATOR or LOCAL_PLAYBACK, accepts the fields that it cannot act on and reports them with the values that the command set | §4.5 |
+| VA-23 | Acts on SET_VOICE_STATE within 5 ms of receiving it, and applies its gates at a block boundary (recommended) | §4.5 |
+| VA-24 | Gives each event an `event_sequence` one more than that of the previous event, starting at 1 and wrapping from `0xFFFF` to 1, and an `event_time` on the PTP timescale that it follows; sends an event again only with the same `event_sequence` | §4.6 |
+| VA-25 | Sends an event within 10 ms of detecting it (recommended) | §4.6 |
+| VA-26 | Names each control in its descriptor, and keeps its settings across restarts | §5 |
 | | **Assistant** | |
 | VA-15 | Runs an ATDECC controller and registers for unsolicited notifications with each voice endpoint it serves | §4.2 |
 | VA-16 | Keeps its streams with an endpoint bound between conversations, and silences them with gates | §2.4 |
 | VA-17 | If it uses the voice activity byte, reads it from the raw 32-bit sample | §3 |
 | VA-18 | Polls `erle_db` no more often than once a second | §4.4 |
+| VA-27 | Drops a repeated event, one that has the `event_sequence` of an event it has already received | §4.6 |
