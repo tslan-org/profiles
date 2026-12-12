@@ -26,7 +26,7 @@ The other profiles build on AVB Core, and require their devices to meet it.
 | Profile | Version | Subject |
 |---------|---------|---------|
 | [Basic Video](video_basic.md) | 1.0-draft | Video without content protection, up to 1080p at 30 frames per second |
-| [Extended Video](video_extended.md) | Under development | Extended requirements for video streams |
+| [Extended Video](video_extended.md) | 0.9-draft | Raw video up to 2160p at 120 Hz, in addition to Basic Video, with JPEG XS and the Main and High profiles of H.264 optional |
 
 ## Voice and Calling
 
@@ -54,12 +54,13 @@ Each conformance requirement has an ID made of its profile's prefix and a number
 | `BA` | Basic Audio |
 | `EA` | Extended Audio |
 | `BV` | Basic Video |
+| `EV` | Extended Video |
 | `VA` | Voice Assistant |
 | `CALL` | AV Calling |
 | `ROBO` | Robotics |
 | `TSCF` | Robotics TSCF Streams |
 
-An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used. Extended Video has no conformance list yet.
+An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used.
 
 `scripts/check_requirement_ids.py` checks that every requirement has an ID and that no ID or prefix is used twice. It runs on every push.
 
