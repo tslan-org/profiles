@@ -2,6 +2,8 @@
 
 tsLAN profiles are short specifications that close the gaps between the IEEE standards for time-sensitive networking and devices that work together. Each profile covers one subject and states its conformance requirements.
 
+A profile's requirements are a minimum. A requirement to support one format, size or rate does not exclude another: anything a profile does not require is optional and allowed, unless the profile states that a device shall not do it.
+
 All profiles are drafts. The version of each is given at the top of its file.
 
 ## Network
@@ -25,8 +27,8 @@ The other profiles build on AVB Core, and require their devices to meet it.
 
 | Profile | Version | Subject |
 |---------|---------|---------|
-| [Basic Video](video_basic.md) | 1.1-draft | Video without content protection in MJPEG, H.264 and raw video, with picture sizes that follow the link rate |
-| [Extended Video](video_extended.md) | 0.9-draft | Raw video up to 4320p at 120 Hz, in addition to Basic Video, with JPEG XS and the Main and High profiles of H.264 optional |
+| [Basic Video](video_basic.md) | 1.1-draft | Raw video, MJPEG and H.264, with picture sizes that follow the link rate |
+| [Extended Video](video_extended.md) | 0.9-draft | Larger pictures up to 4320p at 120 Hz, 4:4:4, 10-bit and HDR raw video, in addition to Basic Video, with JPEG XS and the Main and High profiles of H.264 optional |
 
 ## Voice and Calling
 
