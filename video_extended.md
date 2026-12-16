@@ -146,7 +146,7 @@ An optional format can need a higher link rate than the required format of the s
 
 Talkers and listeners shall support SR Class A and SR Class B for raw video. A talker should send raw video in Class A wherever the path to the listener supports it.
 
-A raw video stream is sent line by line, so in Class A a listener can present each line within 2 ms of its capture, and holds no more than 2 ms of video before presenting it (informative).
+A raw video stream is sent line by line, so in Class A a listener can present each line within 2 ms of the time the talker sends it, and holds no more than 2 ms of video before presenting it (informative).
 
 ---
 
@@ -199,7 +199,7 @@ The value of `evt` shall change only at the start of a frame. A listener that ac
 
 At 8 bits per sample in 4:2:2, 1280 × 720 at 60 Hz therefore has a `MaxIntervalFrames` of 11 in Class A and 22 in Class B, and 7680 × 4320 at 120 Hz has 713 and 1426 (informative).
 
-**Presentation time.** A talker shall set `tv` and the presentation time in the first AVTPDU of each line, and in no other (IEEE 1722-2016 §12.2.2). The presentation time of a line shall be the time its first sample is available at the talker, plus the stream's maximum transit time, which by default is 2 ms for Class A and 50 ms for Class B (IEEE 1722-2016 Table 3). A listener shall present each line at its presentation time.
+**Presentation time.** A talker shall set `tv` and the presentation time in the first AVTPDU of each line, and in no other (IEEE 1722-2016 §12.2.2). As for an audio stream, the presentation time is measured from the transfer of the samples to the MAC layer, the Ingress Time Reference Plane of IEEE 1722-2016 §4.3.3. The presentation time of a line shall be the time at which the talker transfers the line's first AVTPDU to the MAC layer, plus the stream's maximum transit time, which by default is 2 ms for Class A and 50 ms for Class B (IEEE 1722-2016 Table 3). The delay from the capture time of a line to that transfer shall be constant for the life of the stream. A listener shall present each line at its presentation time.
 
 **Loss.** A lost AVTPDU affects part of one line. A listener shall keep its line and frame timing through a loss, and shall take the position of each AVTPDU from `line_number` and `i_seq_num`.
 
@@ -258,7 +258,7 @@ The following requirements make such a bridge possible:
 
 - **Sample order.** Raw video has the sample order and packing of RFC 4175 (§1.1), so a bridge copies the samples of each line unchanged.
 - **Picture sizes and frame rates.** The RTP counterpart can describe every format that §1.1 lists. An optional format that §1.1 does not list may have no counterpart.
-- **Presentation time.** In every stream of this profile, the presentation time shall be a constant amount later than the capture time for the life of the stream: the stream's maximum transit time for raw video (§3), and the constant offset of the Basic Video Profile for MJPEG and H.264. A bridge therefore keeps the spacing of the capture times that RTP timestamps carry, and for raw video subtracts the maximum transit time to recover each capture time.
+- **Presentation time.** Capture time is as the Basic Video Profile defines it, and for raw video applies to each line. In every stream of this profile, the presentation time shall be a constant amount later than the capture time for the life of the stream: the constant delay to the MAC layer plus the stream's maximum transit time for raw video (§3), and the constant offset of the Basic Video Profile for MJPEG and H.264. A bridge therefore keeps the spacing of the capture times that RTP timestamps carry, and for raw video subtracts the maximum transit time to recover the time each line was sent.
 - **Transfer function.** Every AVTPDU states the transfer function (§3), which a bridge copies to the stream description of SMPTE ST 2110-20.
 - **Audio.** Sound that accompanies a picture is sent at 48 kHz, the rate that SMPTE ST 2110-30 requires.
 
@@ -304,7 +304,7 @@ The following points are open in this draft:
 | EV-11 | Divides each line into the AVTPDUs of §3, all of the same size, with a `num_lines` of 0, and pads the last AVTPDU of a line that does not fill it | §3 |
 | EV-12 | Sets the header fields of each AVTPDU to the values of §3 | §3 |
 | EV-13 | Reserves the `MaxFrameSize` and `MaxIntervalFrames` of its format and class, and sends no more AVTPDUs in each class interval than it reserved | §3 |
-| EV-14 | Sets `tv` and the presentation time in the first AVTPDU of each line only, to the time the line's first sample is available plus the stream's maximum transit time | §3 |
+| EV-14 | Sets `tv` and the presentation time in the first AVTPDU of each line only, to the time it transfers that AVTPDU to the MAC layer plus the stream's maximum transit time, with a constant delay from the capture time of the line to that transfer | §3 |
 | EV-32 | Has a VIDEO_CLUSTER with a `format` of RVF for its raw video stream, with the colour space of §4 and the size and sampling rate of the current stream format | §4 |
 | EV-15 | Lists each raw video format it offers among the formats of its STREAM_OUTPUT descriptor | §4 |
 | EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that §1.1 requires for the port's link rate (recommended) | §1.1 |
