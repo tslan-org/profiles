@@ -222,7 +222,9 @@ A device that implements the immediate Leave shall apply it to MSRP Talker and L
 
 The immediate Leave is a recommendation and not a requirement because some bridges send a Leave for an attribute and declare it again shortly afterwards, as on a change of TSpec. A device with the immediate Leave then loses the registration briefly and the stream has to be admitted again, where the leave timer of IEEE 802.1Q would have covered the gap. A talker has lost its stream for 3 s in this way, after a bridge's Leave and a new declaration 190 ms apart (informative).
 
-**MRPDU size.** A device that has more declarations for a port than fit in one MRPDU shall send them in several MRPDUs, each within the frame size of the link. Because MSRP passes Talker declarations to every port, a bridge port can carry about 50 of them in one frame, and a network with more streams than that is not unusual (informative).
+**MRPDU size.** A device that has more declarations for a port than fit in one MRPDU shall send them in several MRPDUs, each within the frame size of the link.
+
+Because MSRP passes Talker declarations to every port, a bridge port can carry about 50 of them in one frame, and a network with more streams than that is not unusual (informative).
 
 **EndMark.** IEEE 802.1Q-2022 §10.8.1.2 lets an MRPDU end with an EndMark of `0x0000` or with the end of the PDU. Where the frame would be padded after the MRPDU, a device shall send the EndMark as `0x0000`, so that a receiver can tell the end of the MRPDU from the padding.
 

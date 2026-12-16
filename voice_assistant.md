@@ -98,9 +98,13 @@ The voice then occupies the upper 24 bits of the sample, and the byte describes 
 | 0 | `voice` | 1 while the endpoint detects voice activity |
 
 - The endpoint shall write the byte after all gain and processing on channel 1, so that no later stage alters it.
-- The byte shall be zero while no one is speaking. If a wireless hop saves airtime by leaving out zero low bytes, using an encapsulation that both ends support (AVB Wireless Profile, §3.7), it still saves that airtime during silence (informative).
+- The byte shall be zero while no one is speaking.
+
+  If a wireless hop saves airtime by leaving out zero low bytes, using an encapsulation that both ends support (AVB Wireless Profile, §3.7), it still saves that airtime during silence (informative).
 - The low bytes of other channels shall remain zero unless their kind specifies otherwise.
-- An assistant that uses the byte shall read it from the raw 32-bit sample, before any conversion to 32-bit floating point. Floating point keeps 24 significant bits, so in any sample louder than about −42 dBFS it can no longer carry the byte intact (informative).
+- An assistant that uses the byte shall read it from the raw 32-bit sample, before any conversion to 32-bit floating point.
+
+  Floating point keeps 24 significant bits, so in any sample louder than about −42 dBFS it can no longer carry the byte intact (informative).
 - A listener that does not implement this profile plays the byte as audio: at most 255 units on a 2^31 full scale, which is below −138 dBFS (informative).
 
 Only information that needs to line up with the samples travels in the stream. Discrete events are sent in VOICE_EVENT (§4.6).
@@ -254,7 +258,9 @@ An endpoint shall give each control a name in its descriptor so that other contr
 | Unit | SECONDS with a multiplier of −6, that is, microseconds |
 | `signal_type`, `signal_index` | STREAM_INPUT, and the index of the voice unit's playback stream |
 
-The control's value is how long after its presentation time a playback sample reaches the endpoint's analog output. It covers every fixed and running delay that the endpoint adds, including its codec's output delay. This is `playback_delay_ns` and `playout_adjust_us` (§4.3, §4.4) combined, except that it is measured to the analog output rather than to the speaker. The endpoint shall send an unsolicited notification at once when the value changes in a single step of 5 ms or more, and at most once a second when the value has drifted by 1 ms or more since the last notification. An assistant can align its echo canceller from this control alone, without the messages of §4 (informative).
+The control's value is how long after its presentation time a playback sample reaches the endpoint's analog output. It covers every fixed and running delay that the endpoint adds, including its codec's output delay. This is `playback_delay_ns` and `playout_adjust_us` (§4.3, §4.4) combined, except that it is measured to the analog output rather than to the speaker. The endpoint shall send an unsolicited notification at once when the value changes in a single step of 5 ms or more, and at most once a second when the value has drifted by 1 ms or more since the last notification.
+
+An assistant can align its echo canceller from this control alone, without the messages of §4 (informative).
 
 ---
 

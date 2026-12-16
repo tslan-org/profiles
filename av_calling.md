@@ -74,7 +74,9 @@ A call's sound streams shall meet the Basic Audio Profile, with these choices:
 
 A side with one microphone shall send the same signal on both channels.
 
-Every call endpoint shall support Class B for each of its call streams, so any two call endpoints can call each other. Class A is optional, and may be used for the sound stream, the picture stream, or both. Some operating systems do not deliver Class A frames to applications; an endpoint on such a system takes every call in Class B (informative).
+Every call endpoint shall support Class B for each of its call streams, so any two call endpoints can call each other. Class A is optional, and may be used for the sound stream, the picture stream, or both.
+
+Some operating systems do not deliver Class A frames to applications; an endpoint on such a system takes every call in Class B (informative).
 
 ### 2.3 Pictures
 
