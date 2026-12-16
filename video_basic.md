@@ -1,6 +1,6 @@
 # Basic Video Profile
 
-This tsLAN profile specifies the basic requirements for video streaming compatibility: video without content protection, up to 1080p at 30 frames per second.
+This tsLAN profile specifies the basic requirements for video streaming compatibility: video without content protection, up to 1080p at 30 frames per second. Picture sizes and frame rates beyond those it requires are optional.
 
 Talkers and listeners of this profile shall also meet the AVB Core Profile, which specifies how they synchronize, reserve bandwidth and connect their streams.
 
@@ -17,7 +17,9 @@ Every talker and listener shall support MJPEG, so any talker and any listener sh
 | MJPEG | Shall offer | Shall accept |
 | H.264 | Should offer | May accept |
 
-In both formats, a talker shall send progressive video at up to 30 frames per second, without content protection.
+In both formats, video shall be progressive and without content protection. A talker shall offer each picture size it is required to offer (§2) at a frame rate of 30 frames per second or below, and a listener shall accept every frame rate up to 30 frames per second.
+
+These requirements are a minimum, and a requirement to offer or accept one format does not exclude another. A talker may offer, and a listener may accept, any other picture size and any higher frame rate (§2). A talker shall send such an optional format only to a listener that lists it (§5).
 
 MJPEG is the easier format for a listener to decode, while H.264 needs a fraction of MJPEG's bandwidth, so a talker that offers both lets each listener choose (informative).
 
@@ -44,10 +46,10 @@ Each JPEG frame is decoded independently, so a lost AVTPDU affects only its own 
 | Format | CVF, `format_subtype` H264 (IEEE 1722-2016 §8.5) |
 | Payload | H.264 as carried by RFC 6184, in non-interleaved mode (§4) |
 | Profile | Constrained Baseline (ITU-T H.264 §A.2.1.1) |
-| Level | 4.0 or lower: 1080p at 30 frames per second requires 4.0, and 720p requires only 3.1 |
+| Level | 4.0 or lower at 720p and 1080p up to 30 frames per second: 1080p requires 4.0, and 720p requires only 3.1. An optional picture size or frame rate may need a higher level |
 | Sampling | 4:2:0, 8 bits per sample |
 
-A listener that accepts H.264 shall decode every H.264 stream this profile allows: Constrained Baseline up to level 4.0, at either picture size. The H.264 stream format does not identify the profile, level or picture size (§5), so a listener cannot advertise support for only some of these streams.
+A listener that accepts H.264 shall decode the Constrained Baseline profile up to level 4.0, at 720p and at 1080p, at every frame rate up to 30 frames per second. The H.264 stream format does not identify the profile, level or picture size (§5), so a listener cannot advertise support for only some of these streams. A listener advertises any other picture size or frame rate it decodes in its VIDEO_CLUSTER descriptor (§5).
 
 Any H.264 decoder for the Baseline, Main or High profile can decode Constrained Baseline. Constrained Baseline has no B pictures, so pictures arrive in display order (informative).
 
@@ -61,7 +63,7 @@ In H.264, a lost AVTPDU can corrupt every picture up to the next IDR picture (in
 
 ## 2. Picture Sizes
 
-Video shall have square pixels. It is sent in the following picture sizes:
+Video shall have square pixels. This profile names the following picture sizes:
 
 | Picture size | Width × height | RFC 2435 width, height (8-pixel units) |
 |--------------|----------------|----------------------------------------|
@@ -70,7 +72,9 @@ Video shall have square pixels. It is sent in the following picture sizes:
 
 **MJPEG.** Every talker and listener shall support 720p, so any talker and any listener share at least one picture size. A talker that offers 1080p shall also offer 720p, and a listener that accepts 1080p shall also accept 720p. Other sizes are optional.
 
-**H.264.** A talker shall send 720p or 1080p, and a listener that accepts H.264 shall decode both. As H.264 encoders usually do, a talker codes a 1080p picture as 1920 × 1088 and crops it to 1080 lines in the sequence parameter set.
+**H.264.** A talker that offers H.264 shall offer it at 720p, at 1080p or at both, and a listener that accepts H.264 shall decode both. As H.264 encoders usually do, a talker codes a 1080p picture as 1920 × 1088 and crops it to 1080 lines in the sequence parameter set.
+
+**Optional sizes and frame rates.** In both formats, any other picture size, such as 1280 × 960, and any frame rate above 30 frames per second are optional and allowed. A talker shall send one only to a listener that lists it: among its stream formats for a picture size in MJPEG, and in its VIDEO_CLUSTER descriptor for a picture size in H.264 and for a frame rate (§5). The reservation of §4 applies at every picture size and frame rate.
 
 A listener shall handle each frame at the picture size it was sent in. It scales the frame to its display as it chooses.
 
@@ -108,9 +112,46 @@ A talker shall list each format it offers among the formats of its STREAM_OUTPUT
 
 The MJPEG stream format (Annex I.2.5.2) encodes the RFC 2435 type, and the width and height in RFC 2435's 8-pixel units. A listener shall therefore list both types at each picture size it accepts.
 
-The H.264 stream format (Annex I.2.5.3) identifies only the format itself, with no profile, level or picture size. A talker that lists it shall send only streams this profile allows, and a listener that lists it shall decode all of them, taking the picture size from the sequence parameter set.
+The H.264 stream format (Annex I.2.5.3) identifies only the format itself, with no profile, level or picture size. A talker that lists it shall send the Constrained Baseline profile, and a listener that lists it shall decode the streams that §1.2 requires, taking the picture size from the sequence parameter set.
 
-Neither stream format includes the frame rate. A talker shall report its frame rate as the current sampling rate of its VIDEO_CLUSTER descriptor (IEEE 1722.1-2021 §7.2.17), and its content protection as NONE (Table 7-131).
+Neither stream format includes the frame rate, and the H.264 stream format does not include the picture size, so the entity model states both.
+
+**Entity model.** A talker and a listener shall describe each video stream with the following descriptors of IEEE 1722.1-2021:
+
+| Descriptor | Requirement |
+|------------|-------------|
+| VIDEO_UNIT (§7.2.4) | One for the clock domain of the video stream |
+| STREAM_PORT_OUTPUT or STREAM_PORT_INPUT (§7.2.13) | One in the VIDEO_UNIT for the stream of a talker or of a listener |
+| VIDEO_CLUSTER (§7.2.17) | One in the stream port for each format the stream can carry: one with a `format` of MJPEG and, where the device offers or accepts H.264, one with a `format` of H264 (Table 7-30) |
+| Mapping | Where the stream carries one format, a VIDEO_MAP (§7.2.20) from the stream to its cluster. Where it carries either format, no VIDEO_MAP, and a mapping read with GET_VIDEO_MAP (§7.4.47) that names the cluster of the stream's current format |
+
+Each VIDEO_CLUSTER shall have the following values:
+
+| Field | Value |
+|-------|-------|
+| `current_format_specific` and `supported_format_specifics` | The common layout of §7.3.8.1, with a `cp` of NONE (Table 7-131) and every other bit 0 |
+| `supported_sizes` | Each picture size the device offers or accepts in the format of the cluster |
+| `current_size` | On a talker, the picture size it sends or will send in that format |
+| `supported_sampling_rates` | On a talker, each frame rate it offers. On a listener, 30 frames per second and each higher frame rate it accepts |
+| `current_sampling_rate` | On a talker, the frame rate of the stream |
+| `current_aspect_ratio` | 1:1 |
+| `current_color_space` | YUV422_PACKED for MJPEG of type 0, YUV420_TRI_FULL for MJPEG of type 1 and for H.264 in full range, YUV420_TRI_VIDEO for H.264 in limited range (Table 7-139) |
+
+A listener that lists a frame rate shall accept every lower frame rate. On a listener, the current size and the current sampling rate state the format it prefers and do not limit what it accepts.
+
+The current sampling rate of a talker is a nominal frame rate. A talker shall send no more frames in a second than this rate, and may send fewer, for example where its encoder is slower at a large picture size.
+
+For MJPEG, the picture size in the current stream format and the current size of the cluster shall be the same.
+
+**Commands.** A talker and a listener shall respond to GET_VIDEO_FORMAT (§7.4.12) and GET_SAMPLING_RATE (§7.4.22) for each VIDEO_CLUSTER, and to GET_VIDEO_MAP where a stream carries either format. A talker that offers a choice shall accept the following commands, each as IEEE 1722.1-2021 specifies:
+
+| Choice | Command |
+|--------|---------|
+| Format, and picture size in MJPEG | SET_STREAM_FORMAT on the STREAM_OUTPUT |
+| Picture size in H.264 | SET_VIDEO_FORMAT (§7.4.11) on the H264 cluster |
+| Frame rate | SET_SAMPLING_RATE (§7.4.21) on the cluster |
+
+A talker may also provide other means of making these choices, such as a CONTROL of its own. Whatever means is used, the descriptors and the responses to these commands shall state the format, picture size and frame rate in use.
 
 Audio that accompanies a video stream is carried in separate streams under the Basic Audio Profile. A talker derives the presentation times of both from the same capture instant, so listeners that share a time base keep them in sync (informative).
 
@@ -123,7 +164,7 @@ The Extended Video Profile is expected to add:
 - **More of H.264:** the Main and High profiles and levels above 4.0, with a way to advertise them, since the IEEE 1722-2016 H.264 stream format has no fields for them, and a way for a listener to request an IDR picture.
 - **H.265 and AV1**, which the 2025 revision of IEEE 1722 was chartered to add.
 - **Raw video** in RVF (IEEE 1722-2016 Clause 12) on gigabit links, where 720p at 30 frames per second fits but 1080p does not, defining the component order and sample packing that Clause 12 leaves open.
-- **60 frames per second**, and interlaced video for sources that need it.
+- **Interlaced video** for sources that need it.
 
 ---
 
@@ -133,13 +174,16 @@ The Extended Video Profile is expected to add:
 |----|-------------|-----------|
 | | **Talker and listener** | |
 | BV-01 | Supports SR Class B | §3 |
+| BV-31 | Has a VIDEO_UNIT with a stream port for its video stream and a VIDEO_CLUSTER for each format the stream can carry, mapped by a VIDEO_MAP, or by GET_VIDEO_MAP where the stream carries either format | §5 |
+| BV-32 | Sets in each VIDEO_CLUSTER a `cp` of NONE in the common layout, an aspect ratio of 1:1, the colour space of §5, and the picture sizes and frame rates it offers or accepts | §5 |
+| BV-33 | Responds to GET_VIDEO_FORMAT and GET_SAMPLING_RATE for each VIDEO_CLUSTER | §5 |
 | | **Talker** | |
-| BV-02 | Sends progressive video at up to 30 frames per second, without content protection | §1 |
+| BV-02 | Sends progressive video without content protection, and offers each picture size it is required to offer at 30 frames per second or below | §1 |
 | BV-03 | Offers MJPEG: CVF with `format_subtype` MJPEG, carrying baseline JPEG as RFC 2435 specifies, in type 0 or type 1, with full-range YCbCr samples | §1.1 |
 | BV-04 | Includes the quantization tables in the first AVTPDU of every MJPEG frame, with a Q value from 128 to 255 and a non-zero Length | §1.1 |
 | BV-05 | Sends MJPEG types 64 and 65 only to a listener that lists them among its stream formats | §1.1 |
 | BV-06 | Offers MJPEG at 720p, including where it also offers 1080p | §2 |
-| BV-07 | If it offers H.264, sends the Constrained Baseline profile at level 4.0 or lower, in 4:2:0 with 8 bits per sample, at 720p or 1080p | §1.2, §2 |
+| BV-07 | If it offers H.264, sends the Constrained Baseline profile in 4:2:0 with 8 bits per sample, and offers it at 720p or 1080p at level 4.0 or lower | §1.2, §2 |
 | BV-08 | If it offers H.264, sends its sequence and picture parameter sets before every IDR picture, and an IDR picture at least once a second | §1.2 |
 | BV-09 | If it offers H.264, sends BT.709 limited-range colour or describes its colour in the stream's VUI | §1.2 |
 | BV-10 | Keeps each AVTPDU to at most 1500 octets, with data from only one video frame | §4 |
@@ -153,14 +197,19 @@ The Extended Video Profile is expected to add:
 | BV-28 | Offers H.264 in addition to MJPEG (recommended) | §1 |
 | BV-29 | Sends video with square pixels | §2 |
 | BV-30 | At 720p, reserves less than one AVTPDU of 1500 octets per Class B interval (recommended) | §4 |
+| BV-34 | Sends a picture size or frame rate that this profile does not require only to a listener that lists it | §1, §2 |
+| BV-35 | Sends no more frames in a second than the current sampling rate of its VIDEO_CLUSTER | §5 |
+| BV-36 | Where it offers a choice, accepts SET_STREAM_FORMAT for the format and the MJPEG picture size, SET_VIDEO_FORMAT for the H.264 picture size and SET_SAMPLING_RATE for the frame rate | §5 |
+| BV-37 | States the format, picture size and frame rate in use in its descriptors, whatever means selected them, with the MJPEG picture size the same in the stream format and the cluster | §5 |
 | | **Listener** | |
 | BV-18 | Accepts MJPEG in type 0 and in type 1 | §1.1 |
 | BV-19 | Accepts MJPEG with a Q value from 128 to 255 and the tables in the stream, and with a Q value from 1 to 99 | §1.1 |
 | BV-20 | Accepts MJPEG at 720p, including where it also accepts 1080p | §2 |
-| BV-21 | If it accepts H.264, decodes the Constrained Baseline profile up to level 4.0 at 720p and at 1080p, taking the picture size from the sequence parameter set | §1.2, §2, §5 |
+| BV-21 | If it accepts H.264, decodes the Constrained Baseline profile up to level 4.0 at 720p and at 1080p, at every frame rate up to 30 frames per second, taking the picture size from the sequence parameter set | §1.2, §2, §5 |
 | BV-22 | If it accepts H.264, accepts single NAL unit packets, STAP-A and FU-A | §4 |
 | BV-23 | If it accepts H.264, follows the colour description in the stream's VUI where there is one | §1.2 |
 | BV-24 | Accepts any stream within the reservation of §4 | §4 |
 | BV-25 | Presents each frame at its presentation time, and drops any frame that arrives incomplete | §4 |
 | BV-26 | Handles each frame at the picture size it was sent in | §2 |
 | BV-27 | Lists each format it accepts among the formats of its STREAM_INPUT descriptor, with both MJPEG types at each picture size it accepts | §5 |
+| BV-38 | Accepts every frame rate up to 30 frames per second, and every frame rate below one it lists | §1, §5 |
