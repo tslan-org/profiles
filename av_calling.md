@@ -13,7 +13,7 @@ A call on an AVB network needs no server. Each side sends its microphone and its
 This profile specifies what the two sides add to their ordinary streams:
 
 - **Streams:** a sound stream and a picture stream in each direction, apart from the streams that the computer uses for other purposes (§2).
-- **Timing:** presentation times taken at capture, and how a receiver lines up sound and pictures (§2.4).
+- **Timing:** presentation times at a stated delay from capture, and how a receiver lines up sound and pictures (§2.4).
 - **A vendor-unique protocol:** IEEE 1722.1 AECP messages that say who can be called, ring a callee, exchange the streams of each side, and end the call (§3).
 - **Procedure:** the order of a call, its timers, what protects a person from being seen or heard before they answer, calls with sound alone, calls that are answered without a person, and calls in which the callee sees and hears the caller before answering (§4).
 
@@ -40,7 +40,7 @@ This profile adds stream outputs and inputs of standard formats and a vendor-uni
 The following notes apply to this draft:
 
 - **Protocol identifier.** The identifier of §3.1, sub-protocol `0x009`, is new. Existing implementations use `0x0CA` and have to change, and versions before and after the change cannot call each other. The identifier also has to be entered in the registry.
-- **Pictures in existing implementations.** §2.3 requires the Basic Video Profile in full. Existing call implementations do not meet it yet: some offer H.264 alone on their picture output, or MJPEG without 720p, and they send H.264 in the Main or High profile, including a camera's own stream passed through unchanged.
+- **Pictures in existing implementations.** §2.3 requires the Basic Video Profile in full. Existing call implementations do not meet it yet: some offer H.264 alone on their picture output, or MJPEG without 720p, and they send H.264 in the Main or High profile, including a camera's own stream passed through unchanged. None sends or accepts raw video, none has the video descriptors that state `path_latency`, and they set a picture's presentation time to its capture time plus the maximum transit time, which §2.4 does not allow.
 - **Sound format.** §2.2 follows the Basic Audio Profile: 24-bit samples in 32-bit integers. Existing implementations list a `bit_depth` of 32 first, and so send that today.
 - **Protocol version 3.** The fields for calls with sound alone (§4.4), for calls answered without a person (§4.5) and for Class A (§4.6), and the message and flags of call preview (§4.8), are proposals. No implementation sends them yet.
 - **Security.** AECP has no authentication: a caller's controller entity ID and name are whatever its messages say. A list of permitted callers is therefore advisory only. Streams are not encrypted, so anyone with a controller on the network can bind to a call's streams.
@@ -82,13 +82,14 @@ A call's picture streams shall meet the Basic Video Profile, with these choices:
 
 | Parameter | Value |
 |-----------|-------|
-| Format | CVF, MJPEG or H.264, as the Basic Video Profile specifies them |
-| SR class | B, or A where both sides support it (§4.6), with at most one AVTPDU of up to 1500 octets per class measurement interval |
+| Format | Raw video, MJPEG or H.264, as the Basic Video Profile specifies them |
+| SR class | B, or A where both sides support it (§4.6) |
+| Reservation | For MJPEG and H.264, at most one AVTPDU of up to 1500 octets per class measurement interval. For raw video, that of the Basic Video Profile |
 | Maximum transit time | 50 ms in Class B, 2 ms in Class A |
 
-A call endpoint that sends or shows pictures shall meet the Basic Video Profile in full, with no exception for calls. Its picture output offers MJPEG and its picture input accepts MJPEG, so any two such endpoints share a picture format. H.264 is optional, and where it is used it is in the Constrained Baseline profile at level 4.0 or lower. A side whose camera sends H.264 in another profile or at a higher level does not pass that stream through: it codes the pictures again, or sends MJPEG.
+A call endpoint that sends or shows pictures shall meet the Basic Video Profile in full, with no exception for calls. Its picture output offers MJPEG and raw video and its picture input accepts both, so any two such endpoints share a picture format. H.264 is optional in a call, and where it is used it is in the Constrained Baseline profile at level 4.0 or lower. These limits apply to the streams of a call and do not reduce what the Basic Video Profile requires of the endpoint: a talker meets a larger compressed picture size that the profile requires of its port in MJPEG, or in H.264 outside a call. A side whose camera sends H.264 in another profile or at a higher level does not pass that stream through: it codes the pictures again, or sends MJPEG.
 
-In Class A, a picture stream may reserve up to 1500 octets every 125 µs, about 96 Mb/s, so Class A pictures suit links faster than 100 Mb/s (informative).
+In Class A, an MJPEG or H.264 picture stream may reserve up to 1500 octets every 125 µs, about 96 Mb/s, so Class A pictures suit links faster than 100 Mb/s (informative).
 
 A talker that codes H.264 itself should send no B pictures and shall send an IDR picture at least once a second, so that a listener that joins or loses an AVTPDU shows a picture again within a second.
 
@@ -96,13 +97,13 @@ A talker that codes H.264 itself should send no B pictures and shall send an IDR
 
 Both sides follow the same gPTP time, so each can state exactly when it captured a sample or a picture.
 
-- A talker shall stamp sound and pictures with the time at which it captured them: for sound, the capture time of the sample; for a picture, the time at which the camera took the frame, not the time at which the frame reached the application or left the encoder.
-- The presentation time of each shall be its capture time plus the stream's maximum transit time (§2.2, §2.3).
-- A listener shall play sound and show pictures so that both leave it the same time after they were captured. With *A* the time from a sample's presentation time to its sound, and *V* the time from a picture's presentation time to its appearance on the display, and *Ts* and *Tp* the maximum transit times of the sound stream and the picture stream, the listener uses the delay *D* = max(*Ts* + *A*, *Tp* + *V*), and holds back whichever of the two would be early, so that both are played *D* after capture.
+- A talker shall set the presentation times of its sound as the Basic Audio Profile specifies and of its pictures as the Basic Video Profile specifies. Each has a constant delay from capture, and for MJPEG and H.264 that delay includes the time to encode and send a frame.
+- A talker shall state that delay in the `path_latency` of the AUDIO_CLUSTER of its sound output and of the VIDEO_CLUSTER of its picture output, as those profiles specify. The capture time of a sample or a picture is then its presentation time, less the stream's maximum transit time (§2.2, §2.3), less `path_latency`.
+- The capture time of a sample is the time at which it was sampled. The capture time of a picture is the time at which the camera took the frame, not the time at which the frame reached the application or left the encoder.
+- A listener shall read the `path_latency` of the clusters of the outputs it binds to, before it plays the call's streams.
+- A listener shall play sound and show pictures so that both leave it the same time after they were captured. With *A* the time from a sample's presentation time to its sound, *V* the time from a picture's presentation time to its appearance on the display, *Ts* and *Tp* the maximum transit times of the sound stream and the picture stream, and *Ls* and *Lp* the `path_latency` of the talker's sound and picture clusters, the listener uses the delay *D* = max(*Ts* + *Ls* + *A*, *Tp* + *Lp* + *V*), and holds back whichever of the two would be early, so that both are played *D* after capture.
 
-A talker that cannot stamp its sound all the way back to its capture time, because too little of the transit time would remain to send it, shall delay the presentation times of its pictures by the same amount. Sound and pictures then keep the same offset from their capture, and the listener's rule above still holds. In Class A, the transit time of 2 ms leaves little room to stamp sound back, so this case is the usual one there (informative).
-
-A listener may measure *A* once the sound's playout has settled, a few seconds into the call, and may take *V* as one frame of its display. The maximum transit time of a picture stream is fixed (§2.3), and a talker does not state a longer one. A camera that delivers a picture later than that makes the pictures late, and the listener then lines up at a correspondingly later *D* (informative).
+A listener may measure *A* once the sound's playout has settled, a few seconds into the call, and may take *V* as one frame of its display. A camera that delivers a picture later than the delay its talker states makes the pictures late, and the listener then lines up at a correspondingly later *D* (informative).
 
 ### 2.5 Mute and Camera Off
 
@@ -304,11 +305,11 @@ An endpoint that has no separate call application may let its call entity do the
 A stream can run only if its talker and its listener use the same stream format and the same SR class. A protocol version 2 callee states its own output's format, and each side sets its input to the format stated (§4.2), without the checks of this section (informative).
 
 - A side shall bind an input only to an output whose stated format and class that input accepts.
-- An AAF stream format shows its class by its samples per frame: 6 for Class A and 12 for Class B at 48 kHz. A CVF stream format does not show its class, so the class is stated separately.
+- An AAF stream format shows its class by its samples per frame: 6 for Class A and 12 for Class B at 48 kHz. A CVF or RVF stream format does not show its class, so the class is stated separately.
 - A side shall state the classes of its streams in the `stream_classes` octet that follows its streams (§3.6): bit 0 is set if the picture stream is in Class A, and bit 1 if the sound stream is. A clear bit, or no octet, means Class B. Other bits shall be zero. For the sound stream, bit 1 shall agree with the samples per frame of its format.
 - An endpoint that can send and receive its call streams in Class A shall set CLASS_A in its CALL_PROBE response (§3.4).
 
-**Who chooses.** The caller chooses the class of each stream. It may choose Class A only if the callee's CALL_PROBE response set CLASS_A; a caller that does not know the callee's flags shall use Class B. It shall state its choice with its streams, in its response to CALL_RINGING. The callee shall use the same format and class, stream for stream, for its own outputs. For MJPEG, the same format means the same picture size; the RFC 2435 type may differ, because every listener accepts both types (Basic Video Profile).
+**Who chooses.** The caller chooses the class of each stream. It may choose Class A only if the callee's CALL_PROBE response set CLASS_A; a caller that does not know the callee's flags shall use Class B. It shall state its choice with its streams, in its response to CALL_RINGING. The callee shall use the same format and class, stream for stream, for its own outputs. For MJPEG, the same format means the same picture size; the RFC 2435 type may differ, because every listener accepts both types (Basic Video Profile). For raw video, it means the same stream format.
 
 **Falling back to Class B.** Every call endpoint supports Class B for each of its call streams (§2.2), so the two sides can always match a stream in Class B.
 
@@ -375,9 +376,8 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CALL-59 | Supports Class A for its call streams | O | §2.2, §2.3, §4.6 |
 | CALL-03 | Meets the Basic Audio Profile for its call sound, sent as a 2-channel AAF stream at 48 kHz, with a maximum transit time of 12 ms in Class B or 2 ms in Class A | M | §2.2 |
 | CALL-04 | If it sends or shows pictures, meets the Basic Video Profile in full for its call pictures, with a maximum transit time of 50 ms in Class B or 2 ms in Class A | M | §2.3 |
-| CALL-05 | Stamps sound and pictures with their capture time plus the maximum transit time | M | §2.4 |
-| CALL-06 | Plays sound and shows pictures the same time after their capture | M | §2.4 |
-| CALL-07 | Delays its pictures' presentation times by any amount by which it cannot stamp its sound back to capture | M | §2.4 |
+| CALL-05 | Sets the presentation times of its sound as the Basic Audio Profile specifies and of its pictures as the Basic Video Profile specifies, and states the delay from capture in the `path_latency` of each output's cluster | M | §2.4 |
+| CALL-06 | Reads the `path_latency` of the clusters of the outputs it binds to, and plays sound and shows pictures the same time after their capture | M | §2.4 |
 | CALL-08 | Sends silence while muted, and stops sending pictures, keeping the binding, while its camera is off | M | §2.5 |
 | CALL-09 | Starts every message with the common fields, accepts any protocol version from 1, and ignores fields it does not know | M | §3.2 |
 | CALL-10 | Sends a command again after 0.5 s without a response, up to three times in all | M | §3.2 |
