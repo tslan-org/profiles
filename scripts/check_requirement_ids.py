@@ -5,7 +5,8 @@ Every requirement in a Conformance section must carry an ID made of the
 profile's prefix and a number, such as CORE-04. Within a profile, every ID
 uses the same prefix and no ID appears twice. No two profiles share a
 prefix. A table row with an empty ID cell must be a role heading, its
-requirement cell in bold.
+requirement cell in bold. The table's columns are ID, Requirement, Status
+and Reference, and each requirement's status is M, O or R.
 
 Run from the repository root, or pass the root as the only argument.
 Exits 1 and lists each problem if any is found.
@@ -19,6 +20,8 @@ CONFORMANCE_HEADING = re.compile(r"^## \d+\. Conformance\s*$")
 REQUIREMENT_ID = re.compile(r"^(?P<prefix>[A-Z]+)-(?P<number>\d{2,})$")
 LIST_ITEM_ID = re.compile(r"^- (?P<id>[A-Z]+-\d{2,}): \S")
 TABLE_SEPARATOR = re.compile(r"^\|[-:| ]+\|$")
+TABLE_COLUMNS = ["ID", "Requirement", "Status", "Reference"]
+STATUSES = {"M", "O", "R"}
 
 
 def conformance_lines(lines):
@@ -54,8 +57,11 @@ def check_profile(path, problems):
             cells = split_cells(line)
             if not header_seen:
                 header_seen = True
-                if cells[0] != "ID":
-                    problems.append(f"{location}: the table's first column must be ID")
+                if cells != TABLE_COLUMNS:
+                    problems.append(f"{location}: the table's columns must be {', '.join(TABLE_COLUMNS)}")
+                continue
+            if len(cells) != len(TABLE_COLUMNS):
+                problems.append(f"{location}: row must have {len(TABLE_COLUMNS)} cells")
                 continue
             requirement_id, requirement = cells[0], cells[1] if len(cells) > 1 else ""
             if not requirement_id:
@@ -65,6 +71,8 @@ def check_profile(path, problems):
             if not REQUIREMENT_ID.match(requirement_id):
                 problems.append(f"{location}: malformed ID {requirement_id!r}")
                 continue
+            if cells[2] not in STATUSES:
+                problems.append(f"{location}: {requirement_id} has status {cells[2]!r}, not M, O or R")
             found_ids.append((requirement_id, location))
         elif line.startswith("- "):
             match = LIST_ITEM_ID.match(line)

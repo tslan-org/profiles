@@ -1,6 +1,6 @@
 # Extended Video Profile
 
-This tsLAN profile specifies the extended requirements for video streaming compatibility: uncompressed video carried as raw video, up to 4320p at 120 frames per second. All requirements of the Basic Video Profile apply, with the following additions.
+This tsLAN profile specifies the extended requirements for video streaming compatibility: raw video beyond that of the Basic Video Profile, up to 4320p at 120 frames per second, with more samplings, sample sizes, colour spaces and transfer functions. All requirements of the Basic Video Profile apply, with the following additions.
 
 Version: 0.9-draft
 
@@ -8,15 +8,15 @@ Version: 0.9-draft
 
 ## 1. Stream Formats
 
-Every talker and listener shall also support raw video. JPEG XS and the Main and High profiles of H.264 are optional.
+The Basic Video Profile requires raw video up to 1080p at 30 frames per second, in 4:2:2 at 8 bits per sample. Every talker and listener of this profile shall also support the raw video of §1.1. JPEG XS and the Main and High profiles of H.264 are optional.
 
 | Format | Talkers | Listeners |
 |--------|---------|-----------|
-| Raw video | Shall offer | Shall accept |
+| Raw video of §1.1 | Shall offer | Shall accept |
 | JPEG XS | May offer | May accept |
 | H.264 in the Main or High profile | May offer | May accept |
 
-The requirements of the Basic Video Profile on picture size, frame rate and reservation apply to MJPEG and to H.264 in the Constrained Baseline profile only. The formats of this profile have the limits of §1.1, §1.2 and §1.3. Video shall be sent without content protection in every format.
+The requirements of the Basic Video Profile on picture size, frame rate and reservation apply to MJPEG, to H.264 in the Constrained Baseline profile and to raw video as that profile specifies them. The formats of this profile have the limits of §1.1, §1.2 and §1.3. Video shall be sent without content protection in every format.
 
 Sound that accompanies the picture at its source shall be carried in a separate stream under the Basic Audio Profile at 48 kHz, with presentation times taken from the same capture instant.
 
@@ -39,8 +39,8 @@ The required formats of a port depend on the rate at which its link operates:
 
 | Link rate of the port | Required formats |
 |-----------------------|----------------------------------------|
-| 100 Mb/s | MJPEG at 1280 × 720 up to 30 Hz, as the Basic Video Profile requires |
-| 1 Gb/s | Those above, and raw video at 1280 × 720 up to 30 Hz, in 4:2:2 |
+| 100 Mb/s | Those of the Basic Video Profile |
+| 1 Gb/s | Those of the Basic Video Profile, which include raw video at 1280 × 720 up to 30 Hz in 4:2:2 |
 | 2.5 Gb/s | Those above, and raw video at 1280 × 720 up to 60 Hz and 1920 × 1080 up to 30 Hz |
 | 5 Gb/s | Those above, and raw video at 1280 × 720 up to 120 Hz and 1920 × 1080 up to 60 Hz |
 | 10 Gb/s | Those above, and raw video at 1920 × 1080 up to 120 Hz and 3840 × 2160 up to 30 Hz |
@@ -49,9 +49,9 @@ The required formats of a port depend on the rate at which its link operates:
 | 100 Gb/s | Those above, and raw video at 7680 × 4320 up to 60 Hz |
 | 200 Gb/s or faster | Those above, and raw video at 7680 × 4320 up to 120 Hz |
 
-On each port that carries video streams, a listener shall accept raw video in every picture size and frame rate required for that port's link rate, at 8 bits per sample, in standard dynamic range. At 1 Gb/s it shall accept them in 4:2:2 in BT.709. At 2.5 Gb/s or faster it shall accept them in both samplings, in sRGB and in BT.709. A link rate between two rows shall have the requirements of the lower row. The requirement applies to each port separately, and to the rate in use where a link operates below the highest rate of its port, as it does when the port is connected to a slower one. No raw video format of this section fits within a link of 100 Mb/s. A port whose link operates at 100 Mb/s shall continue to meet the Basic Video Profile, in which MJPEG at 1280 × 720 is required, and MJPEG at 1920 × 1080 and H.264 are optional, and may carry H.264 in the Main or High profile (§1.3).
+On each port that carries video streams, a listener shall accept raw video in every picture size and frame rate required for that port's link rate, at 8 bits per sample, in standard dynamic range. At 1 Gb/s it shall accept them in 4:2:2 in BT.709. At 2.5 Gb/s or faster it shall accept them in both samplings, in sRGB and in BT.709. A link rate between two rows shall have the requirements of the lower row. The requirement applies to each port separately, and to the rate in use where a link operates below the highest rate of its port, as it does when the port is connected to a slower one. A port whose link operates at 100 Mb/s shall continue to meet the Basic Video Profile, whose raw video at 320 × 240 is the only raw video that fits such a link, and may carry H.264 in the Main or High profile (§1.3).
 
-On each port whose link operates at 1 Gb/s or faster, a talker shall offer 1280 × 720 at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range. A talker and a listener whose links both operate at 1 Gb/s or faster therefore share at least one raw video format. On each port, a talker should also offer the largest picture size and the highest frame rate of its source that are required for that port's link rate.
+On each port whose link operates at 1 Gb/s or faster, a talker shall offer 1280 × 720 at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range. A talker and a listener whose links both operate at 1 Gb/s or faster therefore share this format as well as the smaller one of the Basic Video Profile. On each port, a talker should also offer the largest picture size and the highest frame rate of its source that are required for that port's link rate.
 
 Every other format is optional for a talker. For a listener, samples of 10 bits, BT.2020, HLG, PQ, 4:4:4 at 1 Gb/s, and the picture sizes and frame rates required only at higher link rates are optional. A listener lists each optional format it accepts among its stream formats (§4). It shall ignore a stream in a format that it does not list, and a controller should connect a talker only to a listener that lists the format the talker sends.
 
@@ -213,7 +213,7 @@ A talker shall list each raw video format it offers among the formats of its STR
 
 | Format | Addition |
 |--------|----------|
-| Raw video | A VIDEO_CLUSTER with a `format` of RVF (IEEE 1722.1-2021 Table 7-30). The raw video stream format carries every parameter of the stream, so a talker that offers a choice shall accept SET_STREAM_FORMAT for it, and the current size and current sampling rate of the cluster shall be those of the current stream format |
+| Raw video | The RVF cluster of the Basic Video Profile, with the colour space values below |
 | H.264 in the Main or High profile | The H264 cluster of the Basic Video Profile, with the picture size set by SET_VIDEO_FORMAT and the frame rate by SET_SAMPLING_RATE. The profile and level are stated in the H.264 control below |
 
 The `path_latency` of a raw video cluster on a talker shall be the constant delay from the capture time of a line to the transfer of its first AVTPDU to the MAC layer (§3), in nanoseconds.
@@ -272,9 +272,10 @@ The bridge itself, including its clocks and its control on the RTP side, is outs
 
 The following points are open in this draft:
 
+- **Structure.** The Basic Video Profile specifies raw video in 4:2:2 at 8 bits, with separate tables for talkers and listeners and a column for compressed video. The packet, header, reservation and presentation time rules of §3 repeat those of the Basic Video Profile for its format, and the link rate table of §1.1 has no column for compressed video and no table for talkers. Both are to be aligned.
 - **Required raw video formats.** The required formats follow the link rate (§1.1). It is open whether a listener with a small display, such as a 1080p monitor on a link of 10 Gb/s, has to accept 2160p. It is also open whether a talker built for 2160p has to offer 720p at 30 Hz, which allows it to reach a listener on a link of 1 Gb/s. A talker with an sRGB source has to convert the picture to BT.709 in 4:2:2 for that format.
 - **High dynamic range.** RVF has no field for the transfer function, so this draft states it in `evt`, which IEEE 1722-2016 §12.2.8 leaves to upper-level protocols, and advertises it in a CONTROL of its own type (§4). It is open whether `evt` is the right field, and whether a talker may send HLG to a listener that does not list it, since a standard dynamic range display shows HLG acceptably. The mastering display and light level metadata of PQ, HDR10+ and Dolby Vision are not carried. Samples of 12 bits are not covered.
-- **Link speed.** The required formats assume that the SR classes may use 75% of a port. 1280 × 720 at 30 Hz in 4:4:4 fits a port of 1 Gb/s in Class B and not in Class A, so only 4:2:2 is required at 1 Gb/s. The smallest raw video format, 1280 × 720 at 24 Hz in 4:2:2 at 8 bits, takes 0.37 Gb/s, so none is required at 100 Mb/s. It is open whether this profile defines a smaller picture for such a link. It is open whether 2160p at 120 Hz, which needs 25 Gb/s to 50 Gb/s, and 4320p, which needs 40 Gb/s to 200 Gb/s, belong in this profile uncompressed or only as JPEG XS.
+- **Link speed.** The required formats assume that the SR classes may use 75% of a port. 1280 × 720 at 30 Hz in 4:4:4 fits a port of 1 Gb/s in Class B and not in Class A, so only 4:2:2 is required at 1 Gb/s. The smallest raw video format of this profile, 1280 × 720 at 24 Hz in 4:2:2 at 8 bits, takes 0.37 Gb/s, so at 100 Mb/s only the 320 × 240 picture of the Basic Video Profile is required. It is open whether 2160p at 120 Hz, which needs 25 Gb/s to 50 Gb/s, and 4320p, which needs 40 Gb/s to 200 Gb/s, belong in this profile uncompressed or only as JPEG XS.
 - **JPEG XS.** IEEE 1722-2016 Table 20 has `format_subtype` values for MJPEG, H.264 and JPEG 2000 only. It is open whether a later revision of IEEE 1722 assigns one to JPEG XS. The JPEG XS profile, level and sublevel, the bit rates, the packetization mode of RFC 9134, the reservation and the presentation time are not specified.
 - **SR Class A.** Class A is required for raw video. It shortens the delay of a stream that is sent line by line and the time a listener holds the video (§2). Class B remains required for paths that do not support Class A. It is open how a talker learns which class a path supports, and whether a talker implemented in software can pace its AVTPDUs over the class interval of 125 µs.
 - **Media clock.** It is open whether a listener that drives a display recovers its line clock from the stream's presentation times alone, or from a CRF stream of type CRF_VIDEO_LINE (IEEE 1722-2016 Table 26).
@@ -290,42 +291,44 @@ The following points are open in this draft:
 
 ## 7. Conformance
 
-| ID | Requirement | Reference |
-|----|-------------|-----------|
-| | **Talker and listener** | |
-| EV-01 | Meets every requirement of the Basic Video Profile | §1 |
-| EV-02 | Carries the sound that accompanies the picture in a separate Basic Audio stream at 48 kHz | §1 |
-| EV-03 | Carries raw video as RVF: the active picture only, progressive, without content protection | §1.1 |
-| EV-04 | Orders and packs the samples of each line as RFC 4175 §4.3 specifies, a sample of 8 bits in one octet and samples of 10 bits without padding | §1.1 |
-| EV-05 | Has a port of 1 Gb/s or faster, and sends and receives each raw video stream on a port where it fits within the bandwidth available to the SR classes | §2 |
-| EV-06 | Supports SR Class B for raw video | §2 |
-| EV-07 | Supports SR Class A for raw video | §2 |
-| | **Talker** | |
-| EV-08 | On each port whose link operates at 1 Gb/s or faster, offers raw video at 1280 × 720 at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range | §1.1 |
-| EV-10 | Sends sRGB in 4:4:4 only and BT.2020 at 10 bits only, and sends no pixel depth, pixel format or colour space that IEEE 1722-2016 defines other than those of §1.1 | §1.1 |
-| EV-11 | Divides each line into the AVTPDUs of §3, all of the same size, with a `num_lines` of 0, and pads the last AVTPDU of a line that does not fill it | §3 |
-| EV-12 | Sets the header fields of each AVTPDU to the values of §3 | §3 |
-| EV-13 | Reserves the `MaxFrameSize` and `MaxIntervalFrames` of its format and class, and sends no more AVTPDUs in each class interval than it reserved | §3 |
-| EV-14 | Sets `tv` and the presentation time in the first AVTPDU of each line only, to the time it transfers that AVTPDU to the MAC layer plus the stream's maximum transit time, with a constant delay from the capture time of the line to that transfer | §3 |
-| EV-32 | Has a VIDEO_CLUSTER with a `format` of RVF for its raw video stream, with the colour space and `path_latency` of §4 and the size and sampling rate of the current stream format | §4 |
-| EV-15 | Lists each raw video format it offers among the formats of its STREAM_OUTPUT descriptor | §4 |
-| EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that §1.1 requires for the port's link rate (recommended) | §1.1 |
-| EV-16 | Keeps the presentation time of every stream a constant amount later than its capture time for the life of the stream | §5 |
-| | **Listener** | |
-| EV-17 | On each port that carries video streams, accepts every picture size and frame rate that §1.1 requires for the port's link rate, at 8 bits per sample, in standard dynamic range: in 4:2:2 in BT.709 at 1 Gb/s, and in both samplings, in sRGB and in BT.709, at 2.5 Gb/s or faster | §1.1 |
-| EV-18 | Ignores the padding of an AVTPDU, treats an `evt` above 2 as 0, and ignores `evt` where it accepts neither HLG nor PQ | §3 |
-| EV-19 | Presents each line at its presentation time | §3 |
-| EV-20 | Keeps its line and frame timing through a lost AVTPDU | §3 |
-| EV-33 | Ignores a stream in a format that it does not list, and continues to operate | §1.1 |
-| EV-21 | Lists each raw video format it accepts among the formats of its STREAM_INPUT descriptor | §4 |
-| | **Device that offers or accepts JPEG XS** | |
-| EV-22 | Carries the ISO/IEC 21122-1 codestream in CVF with the payload of RFC 9134, at a constant bit rate, in the picture formats of §1.1 | §1.2 |
-| | **Device that sends or accepts HLG or PQ** | |
-| EV-23 | As a talker, sends HLG or PQ only in BT.2020 at 10 bits per sample, and sets `evt` to 1 or 2 in every AVTPDU, changing it only at the start of a frame | §1.1, §3 |
-| EV-24 | As a listener, applies the transfer function that `evt` states | §1.1 |
-| EV-25 | Has a transfer function CONTROL of type `0x8C1F6436C1000003` for its raw video stream, whose options are the transfer functions it sends or accepts and whose current value is the one in use, and sends an unsolicited notification when that value changes | §4 |
-| | **Device that offers or accepts H.264 in the Main or High profile** | |
-| EV-27 | Carries the Main or the High profile up to level 6.2, in 4:2:0 at 8 bits per sample, at picture sizes and frame rates that the level allows, and meets every other requirement of the Basic Video Profile for H.264 | §1.3 |
-| EV-29 | As a talker, reserves the `MaxIntervalFrames` its bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate within the maximum of its level | §1.3 |
-| EV-30 | As a listener, decodes every stream of a profile and level that its H.264 control lists and of every lower level of that profile, and presents each picture at its presentation time | §1.3 |
-| EV-31 | Has an H.264 CONTROL of type `0x8C1F6436C1000004` for its H.264 stream, whose options are the profiles and levels it sends or decodes | §4 |
+In the Status column, M is mandatory, R is recommended and O is optional.
+
+| ID | Requirement | Status | Reference |
+|----|-------------|--------|-----------|
+| | **Talker and listener** | | |
+| EV-01 | Meets every requirement of the Basic Video Profile | M | §1 |
+| EV-02 | Carries the sound that accompanies the picture in a separate Basic Audio stream at 48 kHz | M | §1 |
+| EV-03 | Carries raw video as RVF: the active picture only, progressive, without content protection | M | §1.1 |
+| EV-04 | Orders and packs the samples of each line as RFC 4175 §4.3 specifies, a sample of 8 bits in one octet and samples of 10 bits without padding | M | §1.1 |
+| EV-05 | Has a port of 1 Gb/s or faster, and sends and receives each raw video stream on a port where it fits within the bandwidth available to the SR classes | M | §2 |
+| EV-06 | Supports SR Class B for raw video | M | §2 |
+| EV-07 | Supports SR Class A for raw video | M | §2 |
+| | **Talker** | | |
+| EV-08 | On each port whose link operates at 1 Gb/s or faster, offers raw video at 1280 × 720 at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range | M | §1.1 |
+| EV-10 | Sends sRGB in 4:4:4 only and BT.2020 at 10 bits only, and sends no pixel depth, pixel format or colour space that IEEE 1722-2016 defines other than those of §1.1 | M | §1.1 |
+| EV-11 | Divides each line into the AVTPDUs of §3, all of the same size, with a `num_lines` of 0, and pads the last AVTPDU of a line that does not fill it | M | §3 |
+| EV-12 | Sets the header fields of each AVTPDU to the values of §3 | M | §3 |
+| EV-13 | Reserves the `MaxFrameSize` and `MaxIntervalFrames` of its format and class, and sends no more AVTPDUs in each class interval than it reserved | M | §3 |
+| EV-14 | Sets `tv` and the presentation time in the first AVTPDU of each line only, to the time it transfers that AVTPDU to the MAC layer plus the stream's maximum transit time, with a constant delay from the capture time of the line to that transfer | M | §3 |
+| EV-32 | Sets the colour space of §4 and the `path_latency` of §4 in the RVF cluster of its raw video stream | M | §4 |
+| EV-15 | Lists each raw video format it offers among the formats of its STREAM_OUTPUT descriptor | M | §4 |
+| EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that §1.1 requires for the port's link rate | R | §1.1 |
+| EV-16 | Keeps the presentation time of every stream a constant amount later than its capture time for the life of the stream | M | §5 |
+| | **Listener** | | |
+| EV-17 | On each port that carries video streams, accepts every picture size and frame rate that §1.1 requires for the port's link rate, at 8 bits per sample, in standard dynamic range: in 4:2:2 in BT.709 at 1 Gb/s, and in both samplings, in sRGB and in BT.709, at 2.5 Gb/s or faster | M | §1.1 |
+| EV-18 | Ignores the padding of an AVTPDU, treats an `evt` above 2 as 0, and ignores `evt` where it accepts neither HLG nor PQ | M | §3 |
+| EV-19 | Presents each line at its presentation time | M | §3 |
+| EV-20 | Keeps its line and frame timing through a lost AVTPDU | M | §3 |
+| EV-33 | Ignores a stream in a format that it does not list, and continues to operate | M | §1.1 |
+| EV-21 | Lists each raw video format it accepts among the formats of its STREAM_INPUT descriptor | M | §4 |
+| | **Device that offers or accepts JPEG XS** | | |
+| EV-22 | Carries the ISO/IEC 21122-1 codestream in CVF with the payload of RFC 9134, at a constant bit rate, in the picture formats of §1.1 | M | §1.2 |
+| | **Device that sends or accepts HLG or PQ** | | |
+| EV-23 | As a talker, sends HLG or PQ only in BT.2020 at 10 bits per sample, and sets `evt` to 1 or 2 in every AVTPDU, changing it only at the start of a frame | M | §1.1, §3 |
+| EV-24 | As a listener, applies the transfer function that `evt` states | M | §1.1 |
+| EV-25 | Has a transfer function CONTROL of type `0x8C1F6436C1000003` for its raw video stream, whose options are the transfer functions it sends or accepts and whose current value is the one in use, and sends an unsolicited notification when that value changes | M | §4 |
+| | **Device that offers or accepts H.264 in the Main or High profile** | | |
+| EV-27 | Carries the Main or the High profile up to level 6.2, in 4:2:0 at 8 bits per sample, at picture sizes and frame rates that the level allows, and meets every other requirement of the Basic Video Profile for H.264 | M | §1.3 |
+| EV-29 | As a talker, reserves the `MaxIntervalFrames` its bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate within the maximum of its level | M | §1.3 |
+| EV-30 | As a listener, decodes every stream of a profile and level that its H.264 control lists and of every lower level of that profile, and presents each picture at its presentation time | M | §1.3 |
+| EV-31 | Has an H.264 CONTROL of type `0x8C1F6436C1000004` for its H.264 stream, whose options are the profiles and levels it sends or decodes | M | §4 |

@@ -25,7 +25,7 @@ The other profiles build on AVB Core, and require their devices to meet it.
 
 | Profile | Version | Subject |
 |---------|---------|---------|
-| [Basic Video](video_basic.md) | 1.0-draft | Video without content protection, up to 1080p at 30 frames per second |
+| [Basic Video](video_basic.md) | 1.1-draft | Video without content protection in MJPEG, H.264 and raw video, with picture sizes that follow the link rate |
 | [Extended Video](video_extended.md) | 0.9-draft | Raw video up to 4320p at 120 Hz, in addition to Basic Video, with JPEG XS and the Main and High profiles of H.264 optional |
 
 ## Voice and Calling
@@ -62,7 +62,17 @@ Each conformance requirement has an ID made of its profile's prefix and a number
 
 An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used.
 
-`scripts/check_requirement_ids.py` checks that every requirement has an ID and that no ID or prefix is used twice. It runs on every push.
+Each requirement also has a status:
+
+| Status | Meaning |
+|--------|---------|
+| M | Mandatory. A device that the requirement applies to meets it |
+| R | Recommended. A device should meet it, and conforms without it |
+| O | Optional. A device may meet it |
+
+A requirement applies to the devices named by the heading above it in the table, and by any condition in its own text, such as "As a talker" or "If it supports Class A".
+
+`scripts/check_requirement_ids.py` checks that every requirement has an ID and a status, and that no ID or prefix is used twice. It runs on every push.
 
 ## License
 
