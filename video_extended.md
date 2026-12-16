@@ -16,7 +16,7 @@ Every talker and listener shall also support raw video. JPEG XS and the Main and
 | JPEG XS | May offer | May accept |
 | H.264 in the Main or High profile | May offer | May accept |
 
-The limits of the Basic Video Profile on picture size, frame rate and reservation apply to MJPEG and to H.264 in the Constrained Baseline profile only. The formats of this profile have the limits of §1.1, §1.2 and §1.3. Video shall be sent without content protection in every format.
+The requirements of the Basic Video Profile on picture size, frame rate and reservation apply to MJPEG and to H.264 in the Constrained Baseline profile only. The formats of this profile have the limits of §1.1, §1.2 and §1.3. Video shall be sent without content protection in every format.
 
 Sound that accompanies the picture at its source shall be carried in a separate stream under the Basic Audio Profile at 48 kHz, with presentation times taken from the same capture instant.
 
