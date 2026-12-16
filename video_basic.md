@@ -135,6 +135,9 @@ Each VIDEO_CLUSTER shall have the following values:
 | `supported_sampling_rates` | On a talker, each frame rate it offers. On a listener, 30 frames per second and each higher frame rate it accepts |
 | `current_sampling_rate` | On a talker, the frame rate of the stream |
 | `current_aspect_ratio` | 1:1 |
+| `path_latency` | On a talker, the constant offset of §4 less the stream's maximum transit time, in nanoseconds. A listener should state the delay from the presentation time of a frame to its display |
+
+The capture time of a frame is then its presentation time, less the stream's maximum transit time, less the `path_latency` of the talker's cluster (informative). Where the signal source of a cluster is its VIDEO_UNIT, its `block_latency` shall have the same value as its `path_latency`.
 
 This profile does not specify the colour space fields of the cluster, because the stream carries its own sampling and range. A listener that lists a frame rate shall accept every lower frame rate. On a listener, the current size and the current sampling rate state the format it prefers and do not limit what it accepts.
 
@@ -164,6 +167,8 @@ Audio that accompanies a video stream is carried in separate streams under the B
 | BV-01 | Supports SR Class B | §3 |
 | BV-31 | Has a VIDEO_UNIT with a stream port for its video stream and a VIDEO_CLUSTER for each format the stream can carry, mapped by a VIDEO_MAP, or by GET_VIDEO_MAP where the stream carries either format | §5 |
 | BV-32 | Sets in each VIDEO_CLUSTER a `cp` of NONE in the common layout, an aspect ratio of 1:1, and the picture sizes and frame rates it offers or accepts | §5 |
+| BV-41 | As a talker, states the constant offset of §4 less the stream's maximum transit time in the `path_latency` of each VIDEO_CLUSTER | §5 |
+| BV-42 | As a listener, states the delay from the presentation time of a frame to its display in the `path_latency` of each VIDEO_CLUSTER (recommended) | §5 |
 | BV-33 | Responds to GET_VIDEO_FORMAT and GET_SAMPLING_RATE for each VIDEO_CLUSTER | §5 |
 | | **Talker** | |
 | BV-02 | Sends progressive video without content protection, and offers each picture size it is required to offer at 30 frames per second or below | §1 |

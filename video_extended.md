@@ -216,6 +216,8 @@ A talker shall list each raw video format it offers among the formats of its STR
 | Raw video | A VIDEO_CLUSTER with a `format` of RVF (IEEE 1722.1-2021 Table 7-30). The raw video stream format carries every parameter of the stream, so a talker that offers a choice shall accept SET_STREAM_FORMAT for it, and the current size and current sampling rate of the cluster shall be those of the current stream format |
 | H.264 in the Main or High profile | The H264 cluster of the Basic Video Profile, with the picture size set by SET_VIDEO_FORMAT and the frame rate by SET_SAMPLING_RATE. The profile and level are stated in the H.264 control below |
 
+The `path_latency` of a raw video cluster on a talker shall be the constant delay from the capture time of a line to the transfer of its first AVTPDU to the MAC layer (§3), in nanoseconds.
+
 The `current_color_space` of a raw video cluster shall be YUV422_PACKED for 4:2:2, YUV444_PACKED for 4:4:4 in BT.709 or BT.2020, and RGB_PACKED for sRGB (IEEE 1722.1-2021 Table 7-139). The same values shall be used at 10 bits per sample, for which the table has no value.
 
 **Transfer function control.** The raw video stream format has no field for the transfer function. A talker that can send HLG or PQ, and a listener that accepts either, shall therefore have a CONTROL descriptor (IEEE 1722.1-2021 §7.2.22) of a control type defined by this profile, taken from the control-type pool of the AVB Lite Profile's MA-S:
@@ -258,7 +260,7 @@ The following requirements make such a bridge possible:
 
 - **Sample order.** Raw video has the sample order and packing of RFC 4175 (§1.1), so a bridge copies the samples of each line unchanged.
 - **Picture sizes and frame rates.** The RTP counterpart can describe every format that §1.1 lists. An optional format that §1.1 does not list may have no counterpart.
-- **Presentation time.** Capture time is as the Basic Video Profile defines it, and for raw video applies to each line. In every stream of this profile, the presentation time shall be a constant amount later than the capture time for the life of the stream: the constant delay to the MAC layer plus the stream's maximum transit time for raw video (§3), and the constant offset of the Basic Video Profile for MJPEG and H.264. A bridge therefore keeps the spacing of the capture times that RTP timestamps carry, and for raw video subtracts the maximum transit time to recover the time each line was sent.
+- **Presentation time.** Capture time is as the Basic Video Profile defines it, and for raw video applies to each line. In every stream of this profile, the presentation time shall be a constant amount later than the capture time for the life of the stream: the constant delay to the MAC layer plus the stream's maximum transit time for raw video (§3), and the constant offset of the Basic Video Profile for MJPEG and H.264. A bridge subtracts the stream's maximum transit time and the `path_latency` of the talker's cluster (§4) to recover the capture time that an RTP timestamp carries.
 - **Transfer function.** Every AVTPDU states the transfer function (§3), which a bridge copies to the stream description of SMPTE ST 2110-20.
 - **Audio.** Sound that accompanies a picture is sent at 48 kHz, the rate that SMPTE ST 2110-30 requires.
 
@@ -305,7 +307,7 @@ The following points are open in this draft:
 | EV-12 | Sets the header fields of each AVTPDU to the values of §3 | §3 |
 | EV-13 | Reserves the `MaxFrameSize` and `MaxIntervalFrames` of its format and class, and sends no more AVTPDUs in each class interval than it reserved | §3 |
 | EV-14 | Sets `tv` and the presentation time in the first AVTPDU of each line only, to the time it transfers that AVTPDU to the MAC layer plus the stream's maximum transit time, with a constant delay from the capture time of the line to that transfer | §3 |
-| EV-32 | Has a VIDEO_CLUSTER with a `format` of RVF for its raw video stream, with the colour space of §4 and the size and sampling rate of the current stream format | §4 |
+| EV-32 | Has a VIDEO_CLUSTER with a `format` of RVF for its raw video stream, with the colour space and `path_latency` of §4 and the size and sampling rate of the current stream format | §4 |
 | EV-15 | Lists each raw video format it offers among the formats of its STREAM_OUTPUT descriptor | §4 |
 | EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that §1.1 requires for the port's link rate (recommended) | §1.1 |
 | EV-16 | Keeps the presentation time of every stream a constant amount later than its capture time for the life of the stream | §5 |
