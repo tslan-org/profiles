@@ -10,7 +10,7 @@ Version: 1.1-draft
 
 ## 1. Stream Format
 
-Talkers and listeners shall use the following format:
+Talkers and listeners shall support the following format:
 
 | Parameter | Value |
 |-----------|-------|
@@ -19,6 +19,8 @@ Talkers and listeners shall use the following format:
 | Sample rate | 48 kHz |
 
 A talker shall offer, and a listener shall accept, both bit depths in every stream size and SR class it supports. At a bit depth of 32, a talker whose source has 24 bits or fewer shall set the low 8 bits of each sample to zero, unless another profile assigns them, and a listener may discard them.
+
+This format is the one that every device shares, and it does not exclude others. A talker may also offer, and a listener may also accept, any other format, such as another sample rate.
 
 ---
 
@@ -64,7 +66,9 @@ Support for other channel counts, such as 1, 4 or 6, is optional.
 
 The capture time of a sample is the time at which it was sampled at the source, such as its conversion from an analogue signal or its arrival at a digital audio input. IEEE 1722-2016 §4.3.3 measures the presentation time of a sample from the transfer of its AVTPDU to the MAC layer, which is later than the capture time.
 
-A talker shall keep the delay from the capture time of a sample to that transfer constant for the life of the stream. It shall state this delay, in nanoseconds, in the `path_latency` of each AUDIO_CLUSTER of its stream output port (§5). The capture time of a sample is then its presentation time, less the stream's maximum transit time, less `path_latency` (informative).
+A talker shall keep the delay from the capture time of a sample to that transfer constant for the life of the stream. It shall state this delay, in nanoseconds, in the `path_latency` of each AUDIO_CLUSTER of its stream output port (§5).
+
+The capture time of a sample is then its presentation time, less the stream's maximum transit time, less `path_latency` (informative).
 
 A listener should state, in the `path_latency` of each AUDIO_CLUSTER of its stream input port, the delay from the presentation time of a sample to its output from the device.
 
@@ -100,7 +104,9 @@ These requirements are a minimum. A device may list other formats, such as anoth
 
 The `path_latency` and `block_latency` of a cluster are specified in §4.
 
-An AUDIO_MAP shall name only a stream channel that exists in every format its stream lists, and no two mappings of a stream port output shall name the same stream channel. A stream output that lists more than one stream size therefore either maps only the channels of its smallest size in an AUDIO_MAP, or uses a dynamic mapping (informative).
+An AUDIO_MAP shall name only a stream channel that exists in every format its stream lists, and no two mappings of a stream port output shall name the same stream channel.
+
+A stream output that lists more than one stream size therefore either maps only the channels of its smallest size in an AUDIO_MAP, or uses a dynamic mapping (informative).
 
 A listener shall accept a change of the mapping of a stream input at any time, including while the stream input is bound (AVB Core Profile, §4.1).
 
@@ -118,7 +124,9 @@ A device shall refuse SET_STREAM_FORMAT with a status of STREAM_IS_RUNNING on a 
 
 A device shall treat as invalid a mapping that names a stream channel that the current format of the stream does not have, and a command that would map two stream channels to one cluster channel of an input or two cluster channels to one stream channel of an output. It shall answer a command that contains an invalid mapping with BAD_ARGUMENTS and shall add none of its mappings. A mapping command for a stream port output that has an AUDIO_MAP shall be answered with NOT_SUPPORTED.
 
-In a response to GET_AUDIO_MAP, `number_of_maps` shall not change with the number of mappings. Each channel belongs to one map, fixed for the configuration, and a map holds at most 176 channels. A stream port with 176 channels or fewer therefore has one map, which may be empty (informative).
+In a response to GET_AUDIO_MAP, `number_of_maps` shall not change with the number of mappings. Each channel belongs to one map, fixed for the configuration, and a map holds at most 176 channels.
+
+A stream port with 176 channels or fewer therefore has one map, which may be empty (informative).
 
 A device may also provide other means of changing a format or a mapping, such as its own controls. Whatever means is used, the descriptors and the responses to these commands shall state what is in use.
 
@@ -131,7 +139,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | ID | Requirement | Status | Reference |
 |----|-------------|--------|-----------|
 | | **Talker and listener** | | |
-| BA-01 | Uses AAF at 48 kHz, and offers as a talker and accepts as a listener both 24-bit samples packed in 32-bit integers and 32-bit samples, in every stream size and SR class it supports | M | §1 |
+| BA-01 | Supports AAF at 48 kHz, and offers as a talker and accepts as a listener both 24-bit samples packed in 32-bit integers and 32-bit samples, in every stream size and SR class it supports | M | §1 |
 | BA-02 | Supports SR Class B, with one frame every 250 µs that carries 12 samples per channel | M | §2 |
 | BA-03 | Supports SR Class A, with one frame every 125 µs that carries 6 samples per channel, if it can handle 8000 frames per second on each of its streams | M | §2 |
 | BA-04 | Supports the 2-channel stream and the 8-channel stream in each SR class it supports, however many channels it has | M | §3 |
