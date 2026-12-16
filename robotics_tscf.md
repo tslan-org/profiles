@@ -83,7 +83,9 @@ Sensor, event and setpoint streams shall carry values in `ACF_SENSOR` messages (
 
 - **Sensor stream:** shall be sent every sample period, whether or not the values have changed.
 - **Event stream:** shall be sent only when the sensor talker detects an event, such as a contact, a slip or a threshold crossing. Each message shall carry the values that triggered it, and its `message_timestamp` gives the time at which the event happened. What counts as an event is set by the sensor talker's maker or through the sensor talker's CONTROL descriptors.
-- **Setpoint stream:** shall be sent every control cycle. An actuator listener shall apply the values at the stream's presentation time (§4.1). Setpoint streams are suited to actuators that are driven by plain values, such as a joint position or a valve opening (informative).
+- **Setpoint stream:** shall be sent every control cycle. An actuator listener shall apply the values at the stream's presentation time (§4.1).
+
+  Setpoint streams are suited to actuators that are driven by plain values, such as a joint position or a valve opening (informative).
 
 Setpoint streams use `ACF_SENSOR` rather than `ACF_SENSOR_BRIEF` so that sensor, event and setpoint streams share one message type and one stream format (§7.1). As a result, setpoint streams carry 8 unused timestamp octets per message (informative).
 
@@ -130,7 +132,9 @@ A value format is identified by an EUI-48, which is carried as the cluster forma
 
 The same formats are used in sensor, event and setpoint streams: for example, a joint position cluster in a setpoint stream carries target positions (informative).
 
-**Value counts.** For a format of 1 to 128 values, a talker shall keep a cluster's `num_sensors` fixed while the stream is running. Value *i* belongs to the cluster's *i*th joint, taxel or point, in the order documented by the talker's maker. A listener shall use the values at the indices it is configured to use, shall treat an index at or beyond `num_sensors` as missing, and shall ignore all other values. The IEEE 1722.1-2021 SENSOR_CLUSTER descriptor has no field for a value count, so motion controllers and actuator listeners learn the count from configuration or from the first message they receive (informative).
+**Value counts.** For a format of 1 to 128 values, a talker shall keep a cluster's `num_sensors` fixed while the stream is running. Value *i* belongs to the cluster's *i*th joint, taxel or point, in the order documented by the talker's maker. A listener shall use the values at the indices it is configured to use, shall treat an index at or beyond `num_sensors` as missing, and shall ignore all other values.
+
+The IEEE 1722.1-2021 SENSOR_CLUSTER descriptor has no field for a value count, so motion controllers and actuator listeners learn the count from configuration or from the first message they receive (informative).
 
 ---
 
