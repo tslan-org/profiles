@@ -375,7 +375,6 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | | **Call endpoint** | | |
 | CALL-01 | Has a sound STREAM_OUTPUT and STREAM_INPUT for calls, apart from its other sound streams, and a picture output and input if it sends or shows pictures | M | §2.1 |
 | CALL-02 | Supports Class B for every call stream | M | §2.2, §2.3 |
-| CALL-59 | Supports Class A for its call streams | O | §2.2, §2.3, §4.6 |
 | CALL-03 | Meets the Basic Audio Profile for its call sound, sent as a 2-channel AAF stream at 48 kHz, with a maximum transit time of 12 ms in Class B or 2 ms in Class A | M | §2.2 |
 | CALL-04 | If it sends or shows pictures, meets the Basic Video Profile in full for its call pictures, with a maximum transit time of 50 ms in Class B or 2 ms in Class A | M | §2.3 |
 | CALL-05 | Sets the presentation times of its sound as the Basic Audio Profile specifies and of its pictures as the Basic Video Profile specifies, and states the delay from capture in the `path_latency` of each output's cluster | M | §2.4 |
@@ -414,6 +413,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CALL-56 | As callee, sends CALL_DECLINE when it refuses a call, or CALL_BUSY when its application refuses because it is in another call | M | §3.7 |
 | CALL-57 | As caller, sends CALL_CANCEL when it abandons a call after CALL_RINGING has arrived and before the call is answered | M | §3.7 |
 | CALL-58 | Sends CALL_HANG_UP when it ends an answered call | M | §3.7 |
+| CALL-59 | Supports Class A for its call streams | O | §2.2, §2.3, §4.6 |
 | | **Call entity** | | |
 | CALL-22 | Sets the VENDOR_UNIQUE_SUPPORTED entity capability in ADP | M | §4.7 |
 | CALL-23 | Answers CALL_PROBE with its flags and name | M | §3.4 |

@@ -67,7 +67,7 @@ In a 2-channel stream from an endpoint with one microphone and no played copy, c
 
 **Played channel.** An endpoint that sets PLAYED_COPY (§4.3) shall carry, in a played channel, every sample that it passes to its digital-to-analog converter, after everything it mixes in, so that the assistant's echo canceller has an exact reference for sound that the assistant did not send itself. The sample that the endpoint passed to its converter at the instant it captured microphone frame *f* is carried in frame *f* + `played_copy_offset` of the capture stream. The endpoint shall either keep this offset fixed while the stream runs and report it, or, if it cannot keep the offset fixed, report `0x7FFF`. COPY_BEFORE_VOLUME and COPY_EXCLUDES_LOCAL indicate what the copy leaves out.
 
-**Format.** In addition to the Basic Audio Profile's 24-bit samples in 32-bit integers, an endpoint that sets AUX (§4.3) shall offer AAF INT_32BIT at 48 kHz with a `bit_depth` of 32 on its capture stream, in every stream size and SR class that it offers. Only this format carries the voice activity byte (§3), so an assistant that wants the byte binds the capture stream in this format.
+**Format.** The Basic Audio Profile requires AAF INT_32BIT at 48 kHz with a `bit_depth` of 32 as well as of 24, in every stream size and SR class. Only the format with a `bit_depth` of 32 carries the voice activity byte (§3), so an assistant that wants the byte binds the capture stream in this format.
 
 **Timing.** As IEEE 1722 requires, the timestamp of each AVTPDU is the capture time of the sample that it refers to, plus the stream's maximum transit time. The endpoint shall report in `capture_delay_ns` (§4.3) any fixed delay between sound reaching the microphone and the instant that the endpoint uses as its capture time, such as the filter delay of an ADC. This lets the assistant align capture with playback to sample accuracy.
 
@@ -283,7 +283,6 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | | **Voice endpoint** | | |
 | VA-01 | Offers a voice unit: a capture STREAM_OUTPUT and a playback STREAM_INPUT that meet the Basic Audio Profile | M | §2.1 |
 | VA-02 | Carries the voice on capture channel 1, and carries every capture channel as one of the kinds of §2.2 | M | §2.2 |
-| VA-03 | If it sets AUX, offers INT_32BIT with a `bit_depth` of 32 on its capture stream | M | §2.2 |
 | VA-04 | If it sets PLAYED_COPY, carries what it passes to its DAC in a played channel, at a fixed offset that it reports, or reports the offset as not fixed | M | §2.2 |
 | VA-05 | Reports its fixed capture and playback delays, and keeps them fixed while its streams run | M | §2.2, §2.3 |
 | VA-06 | Presents playback at its presentation time, or reports in `playout_adjust_us` how much later it presents playback | M | §2.3, §4.4 |

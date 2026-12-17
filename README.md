@@ -4,15 +4,22 @@ tsLAN profiles are short specifications that close the gaps between the IEEE sta
 
 A profile's requirements are a minimum. A requirement to support one format, size or rate does not exclude another: anything a profile does not require is optional and allowed, unless the profile states that a device shall not do it.
 
-All profiles are drafts. The version of each is given at the top of its file.
+No profile has been ratified yet, so every profile is version 1.0-draft. The version of each is given at the top of its file.
+
+When a profile is ratified, the draft suffix is dropped and that version of the profile is tagged as a release in this repository. The tag is the profile's file name, with hyphens, followed by the version, such as `video-basic-1.0`.
+
+Any change to a profile after a release gives it a new version number:
+
+- The second number goes up when requirements are added or clarified and a device certified to the earlier version still conforms, as from 1.0 to 1.1.
+- The first number goes up when a device certified to the earlier version might no longer conform, as from 1.1 to 2.0.
 
 ## Network
 
 | Profile | Version | Subject |
 |---------|---------|---------|
-| [AVB Core](avb_core.md) | 0.9-draft | The smallest set of clarifications to gPTP and stream reservation that devices need in order to synchronize, reserve and connect reliably, in any domain |
+| [AVB Core](avb_core.md) | 1.0-draft | The smallest set of clarifications to gPTP and stream reservation that devices need in order to synchronize, reserve and connect reliably, in any domain |
 | [AVB Lite](avb_lite.md) | 1.0-draft | A working, if degraded, path for AVB endpoints over Ethernet switches that are not AVB bridges |
-| [AVB Wireless](avb_wireless.md) | 1.1-draft | AVB and AVB Lite streams across one IEEE 802.11 hop |
+| [AVB Wireless](avb_wireless.md) | 1.0-draft | AVB and AVB Lite streams across one IEEE 802.11 hop |
 
 The other profiles build on AVB Core, and require their devices to meet it.
 
@@ -20,15 +27,15 @@ The other profiles build on AVB Core, and require their devices to meet it.
 
 | Profile | Version | Subject |
 |---------|---------|---------|
-| [Basic Audio](audio_basic.md) | 1.1-draft | Basic requirements for audio streams |
-| [Extended Audio](audio_extended.md) | 1.1-draft | Further audio formats, in addition to Basic Audio |
+| [Basic Audio](audio_basic.md) | 1.0-draft | Basic requirements for audio streams |
+| [Extended Audio](audio_extended.md) | 1.0-draft | Further audio formats, in addition to Basic Audio |
 
 ## Video
 
 | Profile | Version | Subject |
 |---------|---------|---------|
-| [Basic Video](video_basic.md) | 1.1-draft | Raw video, MJPEG and H.264, with picture sizes that follow the link rate |
-| [Extended Video](video_extended.md) | 0.9-draft | Larger pictures up to 4320p at 120 Hz, 4:4:4, 10-bit and HDR raw video, in addition to Basic Video, with JPEG XS and the Main and High profiles of H.264 optional |
+| [Basic Video](video_basic.md) | 1.0-draft | Raw video, MJPEG and H.264, with picture sizes that follow the link rate |
+| [Extended Video](video_extended.md) | 1.0-draft | Larger pictures up to 4320p at 120 Hz, 4:4:4, 10-bit and HDR raw video, in addition to Basic Video, with JPEG XS and the Main and High profiles of H.264 optional |
 
 ## Voice and Calling
 

@@ -2,7 +2,7 @@
 
 This tsLAN profile specifies the extended requirements for audio streaming compatibility. All requirements of the Basic Audio Profile apply, with the following additions.
 
-Version: 1.1-draft
+Version: 1.0-draft
 
 ---
 
@@ -13,7 +13,7 @@ Talkers and listeners shall also support the following formats:
 | Parameter | Value |
 |-----------|-------|
 | Format | AAF (AVTP Audio Format) |
-| Bit depth | 24-bit samples packed in 32-bit integers |
+| Bit depth | 24-bit samples packed in 32-bit integers, and 32-bit samples, as in the Basic Audio Profile |
 | Sample rate | 96 kHz and 192 kHz |
 
 ---
@@ -47,6 +47,6 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 |----|-------------|--------|-----------|
 | | **Talker and listener** | | |
 | EA-01 | Meets every requirement of the Basic Audio Profile, apart from its exemption from SR Class A | M | §2 |
-| EA-02 | Supports AAF with 24-bit samples packed in 32-bit integers, at 96 kHz and at 192 kHz | M | §1 |
+| EA-02 | Supports AAF at 96 kHz and at 192 kHz, with 24-bit samples packed in 32-bit integers and with 32-bit samples | M | §1 |
 | EA-03 | Supports both SR Class A and SR Class B at every sample rate, with the samples per frame of the table | M | §2 |
 | EA-04 | Supports, at each sample rate and in each SR class, the 2-channel stream, and the 8-channel stream where its frames fit in one Ethernet frame | M | §2 |

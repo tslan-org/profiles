@@ -4,7 +4,7 @@ This tsLAN profile specifies the basic requirements for audio streaming compatib
 
 Talkers and listeners of this profile shall also meet the AVB Core Profile, which specifies how they synchronize, reserve bandwidth and connect their streams.
 
-Version: 1.1-draft
+Version: 1.0-draft
 
 ---
 
@@ -71,6 +71,8 @@ A talker shall keep the delay from the capture time of a sample to that transfer
 The capture time of a sample is then its presentation time, less the stream's maximum transit time, less `path_latency` (informative).
 
 A listener should state, in the `path_latency` of each AUDIO_CLUSTER of its stream input port, the delay from the presentation time of a sample to its output from the device.
+
+A `path_latency` of 0 means that the delay is not stated. A talker shall therefore not state 0, and a listener that does not state its delay sets the field to 0. A device that reads 0 from the cluster of another device has no stated delay to use.
 
 Where the signal source of a cluster is its AUDIO_UNIT, the `block_latency` of the cluster shall have the same value as its `path_latency`.
 
@@ -146,7 +148,9 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | BA-05 | If it supports a larger stream size, supports every smaller stream size of the table | M | §3 |
 | BA-06 | Keeps each frame of a stream within one Ethernet frame, with an AVTPDU of at most 1500 octets | M | §3 |
 | BA-07 | Assigns channels from the lowest channel number up, and leaves unused channels empty | M | §3 |
-| BA-09 | As a talker, keeps the delay from the capture time of a sample to the transfer of its AVTPDU to the MAC layer constant, and states it in the `path_latency` of each AUDIO_CLUSTER of its stream output port | M | §4 |
+| BA-08 | As a talker, does not send a Class B stream at Class A's frame rate, two 6-sample frames every 250 µs | R | §2 |
+| BA-09 | As a talker, keeps the delay from the capture time of a sample to the transfer of its AVTPDU to the MAC layer constant, and states it in the `path_latency` of each AUDIO_CLUSTER of its stream output port, never as 0 | M | §4 |
+| BA-10 | As a listener, states the delay from the presentation time of a sample to its output in the `path_latency` of each AUDIO_CLUSTER of its stream input port | R | §4 |
 | BA-11 | Lists each format it offers or accepts in its STREAM_OUTPUT or STREAM_INPUT descriptor with the PCM stream format values of §5, and sets CLASS_B, and CLASS_A where it supports Class A, in the `stream_flags` | M | §5 |
 | BA-12 | Describes its audio streams with an AUDIO_UNIT that lists 48 kHz, a stream port, and one AUDIO_CLUSTER for each channel with a `channel_count` of 1 and a `format` of MBLA | M | §5 |
 | BA-13 | As a listener, has no AUDIO_MAP on a stream port input, and accepts a change of mapping at any time, including while the stream input is bound | M | §5 |
@@ -156,5 +160,3 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | BA-17 | Answers a mapping command that contains an invalid mapping with BAD_ARGUMENTS and adds none of its mappings, and answers a mapping command for a stream port output that has an AUDIO_MAP with NOT_SUPPORTED | M | §5 |
 | BA-18 | Gives the same `number_of_maps` in a response to GET_AUDIO_MAP whatever the number of mappings | M | §5 |
 | BA-19 | Keeps the sampling rate of each AUDIO_UNIT, the current format of each stream and its dynamic mappings across restarts | M | §5 |
-| BA-10 | As a listener, states the delay from the presentation time of a sample to its output in the `path_latency` of each AUDIO_CLUSTER of its stream input port | R | §4 |
-| BA-08 | As a talker, does not send a Class B stream at Class A's frame rate, two 6-sample frames every 250 µs | R | §2 |
