@@ -99,13 +99,12 @@ A talker that codes H.264 itself should send no B pictures and shall send an IDR
 
 Both sides follow the same gPTP time, so each can state exactly when it captured a sample or a picture.
 
-- A talker shall set the presentation times of its sound as the Basic Audio Profile specifies and of its pictures as the Basic Video Profile specifies. Each has a constant delay from capture, and for MJPEG and H.264 that delay includes the time to encode and send a frame.
-- A talker shall state that delay in the `path_latency` of the AUDIO_CLUSTER of its sound output and of the VIDEO_CLUSTER of its picture output, as those profiles specify. The capture time of a sample or a picture is then its presentation time, less the stream's maximum transit time (§2.2, §2.3), less `path_latency`.
-- The capture time of a sample is the time at which it was sampled. The capture time of a picture is the time at which the camera took the frame, not the time at which the frame reached the application or left the encoder.
-- A listener shall read the `path_latency` of the clusters of the outputs it binds to, before it plays the call's streams.
-- A listener shall play sound and show pictures so that both leave it the same time after they were captured. With *A* the time from a sample's presentation time to its sound, *V* the time from a picture's presentation time to its appearance on the display, *Ts* and *Tp* the maximum transit times of the sound stream and the picture stream, and *Ls* and *Lp* the `path_latency` of the talker's sound and picture clusters, the listener uses the delay *D* = max(*Ts* + *Ls* + *A*, *Tp* + *Lp* + *V*), and holds back whichever of the two would be early, so that both are played *D* after capture.
+The Basic Audio Profile (its §4) and the Basic Video Profile (its §4 and §5) specify the presentation times of a talker's sound and pictures, the capture time of each, and the `path_latency` in which a talker states its delay from capture. A call endpoint meets both profiles (§2.2, §2.3), and this profile adds nothing to them for a talker (informative).
 
-A listener may measure *A* once the sound's playout has settled, a few seconds into the call, and may take *V* as one frame of its display. A camera that delivers a picture later than the delay its talker states makes the pictures late, and the listener then lines up at a correspondingly later *D* (informative).
+- A listener shall read the `path_latency` of the clusters of the outputs it binds to, before it plays the call's streams.
+- A listener shall present a call's sound and pictures the same time after their capture, as the Basic Video Profile specifies for a video stream and the audio paired with it (its §5). That profile recommends this. For a call it is required.
+
+A listener may measure the delay from a sample's presentation time to its sound once the sound's playout has settled, a few seconds into the call, and may take the delay from a picture's presentation time to its display as one frame of its display. A camera that delivers a picture later than the delay its talker states makes the pictures late, and the listener then lines the two up correspondingly later (informative).
 
 ### 2.5 Mute and Camera Off
 
@@ -377,8 +376,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CALL-02 | Supports Class B for every call stream | M | §2.2, §2.3 |
 | CALL-03 | Meets the Basic Audio Profile for its call sound, sent as a 2-channel AAF stream at 48 kHz, with a maximum transit time of 12 ms in Class B or 2 ms in Class A | M | §2.2 |
 | CALL-04 | If it sends or shows pictures, meets the Basic Video Profile in full for its call pictures, with a maximum transit time of 50 ms in Class B or 2 ms in Class A | M | §2.3 |
-| CALL-05 | Sets the presentation times of its sound as the Basic Audio Profile specifies and of its pictures as the Basic Video Profile specifies, and states the delay from capture in the `path_latency` of each output's cluster | M | §2.4 |
-| CALL-06 | Reads the `path_latency` of the clusters of the outputs it binds to, and plays sound and shows pictures the same time after their capture | M | §2.4 |
+| CALL-06 | Reads the `path_latency` of the clusters of the outputs it binds to before it plays a call's streams, and presents the call's sound and pictures the same time after their capture, as the Basic Video Profile specifies for paired audio and video | M | §2.4 |
 | CALL-08 | Sends silence while muted, and stops sending pictures, keeping the binding, while its camera is off | M | §2.5 |
 | CALL-09 | Starts every message with the common fields, accepts any protocol version from 1, and ignores fields it does not know | M | §3.2 |
 | CALL-10 | Sends a command again after 0.5 s without a response, up to three times in all | M | §3.2 |
