@@ -268,6 +268,16 @@ Audio that accompanies a video stream shall be carried in separate streams, and 
 
 A listener that presents both can then keep them in sync (informative).
 
+**Pairing.** IEEE 1722.1 has no field that says which audio accompanies which video, so the index of the units states it. The audio that accompanies the video of a VIDEO_UNIT is the audio of the AUDIO_UNIT that has the same index in the same configuration, in the same direction: the audio stream outputs of that AUDIO_UNIT accompany the video stream outputs of the VIDEO_UNIT, and its audio stream inputs accompany the video stream inputs.
+
+- A talker and a listener shall number their units in this way. A device with two cameras, each with its own microphone, therefore has two VIDEO_UNITs and two AUDIO_UNITs.
+- Audio that accompanies no video shall be in an AUDIO_UNIT whose index is not that of a VIDEO_UNIT with a stream in the same direction.
+- Where the audio and the video are sent, or received, by separate entities that are used together, such as a camera and a separate microphone, each entity should set ASSOCIATION_ID_SUPPORTED and ASSOCIATION_ID_VALID and the same `association_id` (IEEE 1722.1-2021 §6.2.2.21). The units of the two entities are then paired by index in the same way.
+- A listener that presents a video stream and the audio paired with it should present both the same time after their capture, using the `path_latency` of the talker's clusters.
+- A controller that binds a video stream input to a video stream output should also bind the audio stream inputs paired with that input to the audio stream outputs paired with that output, and should show each pair to a person as one source or one destination.
+
+A pairing does not limit what a controller may bind. Either stream of a pair may be bound alone, or to a stream outside the pair.
+
 ---
 
 ## 6. Conformance
@@ -286,6 +296,8 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | BV-43 | Lists each raw video format it offers or accepts with the raw video stream format, and has for raw video a VIDEO_CLUSTER with a `format` of RVF, a `current_color_space` of YUV422_PACKED, and the size and sampling rate of the current stream format | M | §5 |
 | BV-58 | Carries audio that accompanies its video in separate streams, and meets the Basic Audio Profile for it | M | §5 |
 | BV-59 | As a talker, measures the capture times of accompanying audio and of video against the same clock, so that a sample and a frame captured at the same instant have the same capture time as recovered from their presentation times and `path_latency` | M | §5 |
+| BV-62 | Gives the audio that accompanies the video of a VIDEO_UNIT an AUDIO_UNIT of the same index, in the same direction, and gives audio that accompanies no video an AUDIO_UNIT of another index | M | §5 |
+| BV-63 | Where its accompanying audio or video is in a separate entity, sets ASSOCIATION_ID_SUPPORTED, ASSOCIATION_ID_VALID and the same `association_id` as that entity | R | §5 |
 | | **Talker** | | |
 | BV-02 | Sends progressive video, and offers each picture size it is required to offer at 30 frames per second or below | M | §1 |
 | BV-03 | Offers MJPEG: CVF with `format_subtype` MJPEG, carrying baseline JPEG as RFC 2435 specifies, in type 0 or type 1, with full-range YCbCr samples | M | §1.2 |
@@ -338,3 +350,6 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | BV-56 | If it accepts H.264, decodes the Constrained Baseline profile up to level 4.2 on a port at 1 Gb/s, and up to level 5.1 on a port at 2.5 Gb/s or faster | M | §1.3 |
 | BV-57 | Presents each line of raw video at its presentation time, or each whole picture at the presentation time of its last line, keeps its line and frame timing through a lost AVTPDU, takes the position of each AVTPDU from `line_number` and `i_seq_num`, and ignores padding | M | §4.1 |
 | BV-61 | If it presents whole pictures of raw video, includes the time from the presentation time of a picture's first line to that of its last in the `path_latency` of its VIDEO_CLUSTER | M | §4.1 |
+| BV-64 | Presents a video stream and the audio paired with it the same time after their capture, using the `path_latency` of the talker's clusters | R | §5 |
+| | **Controller** | | |
+| BV-65 | Binds the paired audio streams when it binds a video stream, and shows each pair as one source or one destination | R | §5 |

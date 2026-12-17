@@ -352,7 +352,7 @@ The descriptors shall have the following values:
 
 | Field | Value |
 |-------|-------|
-| `entity_model_id` of the ENTITY | A valid EUI-64, neither all zeros nor all ones. It shall change whenever the static part of the entity model changes, as after a firmware update |
+| `entity_model_id` of the ENTITY | A valid EUI-64, neither all zeros nor all ones. It shall change whenever the static part of the entity model changes, such as after a firmware update that changes it |
 | `entity_capabilities` of the ENTITY | AEM_SUPPORTED and GPTP_SUPPORTED set. CLASS_A_SUPPORTED and CLASS_B_SUPPORTED set for each SR class the device supports. VENDOR_UNIQUE_SUPPORTED set where it implements a vendor-unique command. AEM_PERSISTENT_ACQUIRE_SUPPORTED, GENERAL_CONTROLLER_IGNORE and ENTITY_NOT_READY clear |
 | `talker_stream_sources` and `listener_stream_sinks` of the ENTITY | The largest number of streams the device can send, and can receive, at one time in any configuration |
 | `interface_flags` of each AVB_INTERFACE | GPTP_SUPPORTED and SRP_SUPPORTED set |
