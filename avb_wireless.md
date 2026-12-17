@@ -2,7 +2,7 @@
 
 A profile for extending AVB and AVB Lite media streaming across an IEEE 802.11 hop: a wireless access point acting as a bridge to a wired AVB or AVB Lite domain, and Wi-Fi station endpoints acting as talkers and listeners.
 
-Version: 1.1-draft
+Version: 1.0-draft
 
 ---
 
@@ -308,7 +308,6 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | WL-02 | AP sends individually addressed Announce and gPTP-capable Signaling to each station | M | §2.2 |
 | WL-03 | Mode A: IEEE 802.1AS-2020 §12.7 element in FTM or TM frames, the frames' timestamp counter mapped to gPTP time in hardware, FTM `t1` and `t4` compared modulo 2^48 | M | §2.3 |
 | WL-04 | Mode A over FTM: station requests the log -5 burst parameters, those of IEEE 802.1AS-2020 §12.6, or interim ones with asCapable FALSE and the grant reported | M | §2.3 |
-| WL-56 | Mode A over FTM: station requests the log -5 burst parameters | R | §2.3 |
 | WL-05 | Mode A over FTM: station re-phases its schedule at random after a refused, failed or late session, once any wait has passed | R | §2.3 |
 | WL-06 | Mode B: AP publishes the beacon time element with both values sampled together, refreshes it without blocking wired gPTP, and keeps the TLV's grandmaster fields current | M | §2.4.1 |
 | WL-07 | Mode B: FTM used for link delay only; invalid measurements never used as samples | M | §2.4.2 |
@@ -360,3 +359,4 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | WL-53 | Answers SET_WIRELESS_CONFIG with the interface's configuration after the command has been applied; with BAD_ARGUMENTS for a set reserved bit, or for CLASS_A_ALLOWED set on a station or on an AP that delivers fewer than 12000 frames a second; and with ENTITY_ACQUIRED or ENTITY_LOCKED when another controller has acquired or locked the entity | M | §5.2 |
 | WL-54 | AP applies a change of CLASS_A_ALLOWED to streams already declared by running admission again, and does not keep the flag across restarts | M | §5.2 |
 | WL-55 | AP implements SET_WIRELESS_CONFIG; a station that does not implement it answers NOT_IMPLEMENTED | M | §5.2 |
+| WL-56 | Mode A over FTM: station requests the log -5 burst parameters | R | §2.3 |

@@ -2,7 +2,7 @@
 
 A profile for talkers, listeners and bridges on a wired AVB network. It lists the smallest set of clarifications to IEEE 802.1AS and IEEE 802.1Q stream reservation that devices need in order to synchronize, reserve and connect reliably, regardless of the domain (for example audio, video, voice assist or robotics).
 
-Version: 0.9-draft
+Version: 1.0-draft
 
 ---
 
@@ -10,15 +10,16 @@ Version: 0.9-draft
 
 IEEE 802.1BA defines AVB by reference to IEEE 802.1AS (gPTP), IEEE 802.1Q (stream reservation and shaping) and IEEE 1722 (AVTP). Devices that implement those standards correctly can still fail to work together, because the standards leave some values and behaviors open, and because some of their requirements are often missed. Other specifications have closed some of these gaps, each targeting a specific domain such as professional audio. Many of the choices made in this profile are intended to preserve compatibility with those specifications.
 
-Each requirement is written out in full in this profile. The table of §7 shows how each requirement interacts with the IEEE standards.
+Each requirement is written out in full in this profile. The table of §8 shows how each requirement interacts with the IEEE standards.
 
 - **Time synchronization:** rules for every port that keep `asCapable` stable, intervals and timeouts for the media clock domain, and a Working Clock domain for control systems, with a query that reports its state (§2).
 - **Stream reservation:** MRP timers and PDU handling, SR class domains, VLAN membership, and reservation parameters (§3).
 - **Connections:** a listener that is bound to a stream connects to it whenever the stream is advertised, with no controller present (§4).
-- **Core requirements that are often missed:** a checklist, with no new rules (§5).
-- **Comparison:** how each requirement relates to the IEEE standards (§7).
+- **Entity model:** the ATDECC entity that every talker and listener has, with the descriptors, locking, notifications and commands that all of them share (§5).
+- **Core requirements that are often missed:** a checklist, with no new rules (§6).
+- **Comparison:** how each requirement relates to the IEEE standards (§8).
 
-Stream formats, the ATDECC entity model, media clock distribution and redundancy are out of scope. The profile for each kind of stream specifies its stream formats.
+Stream formats, media clock distribution and redundancy are out of scope. The profile for each kind of stream specifies its stream formats and the descriptors of its streams.
 
 ### 1.1 Roles
 
@@ -288,7 +289,7 @@ This section applies to every AVTP stream, whatever it carries: audio, video, se
 | Talker advertises, and starts on Listener Ready (§4.2) | Applies | Does not apply; the talker sends from start-up, or from when its clock is locked |
 | Listener declares Listener Ready (§4.3) | Applies | Does not apply; the listener receives without declaring |
 | Listener discards AVTPDUs of another format (§4.3) | Applies | Applies |
-| Probing (§4.4) | Applies to a device that has an ATDECC entity | Does not apply |
+| Probing (§4.4) | Applies | Does not apply |
 
 A statically provisioned stream is one whose address, reservation and forwarding entries are configured in the talker, the listener and the bridges in advance, so that it runs without waiting for MSRP. The core command and state streams of the Robotics Profile are of this kind (Robotics Profile, §6.1); where the streams of a tool that is attached to a robot while it runs are reserved with MSRP, this whole section applies to them.
 
@@ -328,7 +329,76 @@ A probe is the ACMP CONNECT_TX command of IEEE 1722.1, sent by a listener to ask
 
 ---
 
-## 5. Core Requirements That Are Often Missed (informative)
+## 5. Entity Model
+
+A talker or a listener shall have an ATDECC entity (IEEE 1722.1-2021), so that a controller can discover it, read what it sends and receives, and bind its streams. A bridge that is not also a talker or a listener need not have one.
+
+This section specifies the part of the entity model that every talker and listener shares. The profile for each kind of stream specifies the descriptors of its streams, such as units, stream ports and clusters. All clause and table numbers in this section are those of IEEE 1722.1-2021.
+
+These requirements are a minimum. An entity may have other descriptors and respond to other commands.
+
+### 5.1 Descriptors
+
+| Descriptor | Requirement |
+|------------|-------------|
+| ENTITY (§7.2.1) | Exactly one |
+| CONFIGURATION (§7.2.2) | One or more |
+| STREAM_INPUT or STREAM_OUTPUT (§7.2.6) | At least one in each configuration |
+| AVB_INTERFACE (§7.2.8) | At least one in each configuration, with the same index in every configuration for the same network interface |
+| CLOCK_DOMAIN (§7.2.32) | At least one in each configuration |
+| CLOCK_SOURCE (§7.2.9) | At least one for each clock domain: one of type INTERNAL where the configuration has a stream output, and one of type INPUT_STREAM for each stream input from which the device recovers its media clock |
+
+The descriptors shall have the following values:
+
+| Field | Value |
+|-------|-------|
+| `entity_model_id` of the ENTITY | A valid EUI-64, neither all zeros nor all ones. It shall change whenever the static part of the entity model changes, as after a firmware update |
+| `entity_capabilities` of the ENTITY | AEM_SUPPORTED and GPTP_SUPPORTED set. CLASS_A_SUPPORTED and CLASS_B_SUPPORTED set for each SR class the device supports. VENDOR_UNIQUE_SUPPORTED set where it implements a vendor-unique command. AEM_PERSISTENT_ACQUIRE_SUPPORTED, GENERAL_CONTROLLER_IGNORE and ENTITY_NOT_READY clear |
+| `talker_stream_sources` and `listener_stream_sinks` of the ENTITY | The largest number of streams the device can send, and can receive, at one time in any configuration |
+| `interface_flags` of each AVB_INTERFACE | GPTP_SUPPORTED and SRP_SUPPORTED set |
+| `buffer_length` of each STREAM_INPUT | A valid value of at least 2 126 000 ns (IEEE 1722-2016 §4.3.3) |
+
+A device shall keep each name that a controller sets across restarts.
+
+### 5.2 Locking
+
+A controller locks an entity for a short sequence of commands that no other controller should interrupt.
+
+- An entity shall implement LOCK_ENTITY (§7.4.2) for its ENTITY descriptor, with the UNLOCK flag, and shall answer NOT_SUPPORTED for any other descriptor.
+- While it is locked, an entity shall refuse a command from another controller that would change its state, and shall not change that state by any other means, such as a front panel or its own application.
+- A lock shall end when the locking controller unlocks the entity, after the time that §7.4.2 gives, or at a restart.
+- An entity shall not answer ACQUIRE_ENTITY (§7.4.1) with SUCCESS, and should answer it with NOT_SUPPORTED.
+
+### 5.3 Notifications
+
+- An entity shall implement REGISTER_UNSOLICITED_NOTIFICATION (§7.4.37) and DEREGISTER_UNSOLICITED_NOTIFICATION (§7.4.38), and shall be able to register at least 16 controllers for each AVB interface. It shall answer NO_RESOURCES when it can register no more.
+- When its dynamic state changes, by a command or by any other means, an entity shall send an unsolicited notification (§7.5) to each registered controller other than the one whose command made the change, each with that controller's own sequence ID.
+- An entity shall send CONTROLLER_AVAILABLE (§7.4.4) to a registered controller from which it has received no command for a time of 30 s to 60 s, and shall remove a controller that does not answer.
+- Registrations shall not be kept across restarts.
+
+### 5.4 Commands
+
+An entity shall respond to the following commands, each as IEEE 1722.1-2021 specifies:
+
+| Command | Target and additions |
+|---------|----------------------|
+| ENTITY_AVAILABLE (§7.4.3) | The entity |
+| READ_DESCRIPTOR (§7.4.5) | Every descriptor |
+| GET_CONFIGURATION (§7.4.8) and SET_CONFIGURATION (§7.4.7) | The entity. SET_CONFIGURATION is refused with STREAM_IS_RUNNING while a stream input is bound or a stream output is streaming |
+| GET_STREAM_INFO (§7.4.16) | Each stream |
+| GET_NAME (§7.4.18) and SET_NAME (§7.4.17) | Every name in its descriptors |
+| GET_CLOCK_SOURCE (§7.4.24) and SET_CLOCK_SOURCE (§7.4.23) | Each clock domain |
+| START_STREAMING (§7.4.35) and STOP_STREAMING (§7.4.36) | Each stream input that is bound. Answered with NOT_SUPPORTED for a stream output |
+| GET_AVB_INFO (§7.4.40) and GET_AS_PATH (§7.4.41) | Each AVB interface |
+| GET_COUNTERS (§7.4.42) | Each AVB_INTERFACE, CLOCK_DOMAIN, STREAM_INPUT and STREAM_OUTPUT |
+| GET_DYNAMIC_INFO (§7.4.76) | The entity |
+| GET_MAX_TRANSIT_TIME (§7.4.78) and SET_MAX_TRANSIT_TIME (§7.4.77) | Each stream output. SET_MAX_TRANSIT_TIME is refused with STREAM_IS_RUNNING while the output is streaming |
+
+A stream profile adds the commands of its own descriptors, such as SET_STREAM_FORMAT.
+
+---
+
+## 6. Core Requirements That Are Often Missed (informative)
 
 The IEEE standards already contain the following requirements. This profile adds nothing to them. They are listed because devices that miss them fail in the same ways as devices that miss §2 to §4.
 
@@ -346,7 +416,7 @@ The IEEE standards already contain the following requirements. This profile adds
 
 ---
 
-## 6. Conformance
+## 7. Conformance
 
 In the Status column, M is mandatory, R is recommended and O is optional.
 
@@ -366,9 +436,9 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CORE-08 | Sends the EndMark as `0x0000` where padding follows the MRPDU | M | §3.1 |
 | CORE-09 | Splits its declarations among several MRPDUs when they do not fit in one | M | §3.1 |
 | CORE-10 | Uses a LeaveTime of 5 s together with the immediate Leave for Talker and Listener attributes, or the LeaveTime of IEEE 802.1Q without it; never applies an immediate Leave to a Domain attribute | M | §3.1 |
-| CORE-44 | Uses the LeaveTime of 5 s together with the immediate Leave for Talker and Listener attributes | R | §3.1 |
 | CORE-11 | Discards everything that follows an invalid field in an MRPDU | M | §3.1 |
 | CORE-12 | Sends MSRP Domain declarations whatever the state of gPTP | M | §3.2 |
+| CORE-44 | Uses the LeaveTime of 5 s together with the immediate Leave for Talker and Listener attributes | R | §3.1 |
 | | **Talker and Listener** | | |
 | CORE-13 | Declares an MSRP Domain for each SR class it supports, with that class's default values, and adopts the values that it receives | M | §3.2 |
 | CORE-36 | If it has a media clock, holds it for at least 5 s without losing samples | R | §2.3 |
@@ -402,12 +472,23 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CORE-33 | If it has an ATDECC entity, answers GET_WORKING_CLOCK_STATUS for each interface that carries domain 1 | R | §2.5 |
 | CORE-42 | As a talker of a stream whose timestamps are in Working Clock time, sets the `tu` bit while it is in holdover and after any discontinuity of the Working Clock | R | §2.4 |
 | CORE-43 | If it answers GET_WORKING_CLOCK_STATUS, sets at most one of LOCKED, HOLDOVER and LOST, and none of them as grandmaster; and returns NOT_IMPLEMENTED when it has no Working Clock status to give and NO_SUCH_DESCRIPTOR for an interface that the entity does not have | M | §2.5 |
+| | **Talker and Listener: ATDECC entity** | | |
+| CORE-45 | Has an ATDECC entity with one ENTITY, and in each configuration at least one stream, one AVB_INTERFACE with the same index in every configuration, one CLOCK_DOMAIN and a CLOCK_SOURCE for each clock domain | M | §5.1 |
+| CORE-46 | Sets the `entity_model_id`, `entity_capabilities`, stream counts, `interface_flags` and `buffer_length` of §5.1, and changes the `entity_model_id` when the static model changes | M | §5.1 |
+| CORE-47 | Keeps each name that a controller sets across restarts | M | §5.1 |
+| CORE-48 | Implements LOCK_ENTITY for its ENTITY descriptor with the UNLOCK flag, and while locked refuses changes from other controllers and makes none by other means | M | §5.2 |
+| CORE-49 | Does not answer ACQUIRE_ENTITY with SUCCESS | M | §5.2 |
+| CORE-50 | Answers ACQUIRE_ENTITY with NOT_SUPPORTED | R | §5.2 |
+| CORE-51 | Registers at least 16 controllers for each AVB interface for unsolicited notifications, answers NO_RESOURCES when it can register no more, and keeps no registration across restarts | M | §5.3 |
+| CORE-52 | Sends an unsolicited notification to each registered controller, other than the one that made the change, when its dynamic state changes | M | §5.3 |
+| CORE-53 | Sends CONTROLLER_AVAILABLE to a registered controller that has been silent for 30 s to 60 s, and removes one that does not answer | M | §5.3 |
+| CORE-54 | Responds to the commands of §5.4, refusing SET_CONFIGURATION and SET_MAX_TRANSIT_TIME with STREAM_IS_RUNNING while a stream is in use, and START_STREAMING and STOP_STREAMING on a stream output with NOT_SUPPORTED | M | §5.4 |
 
 ---
 
-## 7. Comparison with the IEEE Standards (informative)
+## 8. Comparison with the IEEE Standards (informative)
 
-The last column notes where a requirement of §2 to §4 goes beyond, narrows or departs from IEEE 802.1AS-2020, IEEE 802.1Q-2022, IEEE 802.1BA, IEEE 1722-2016 or IEEE 1722.1-2021; "None" means that it lies within what those standards specify or allow.
+The last column notes where a requirement of §2 to §5 goes beyond, narrows or departs from IEEE 802.1AS-2020, IEEE 802.1Q-2022, IEEE 802.1BA, IEEE 1722-2016 or IEEE 1722.1-2021; "None" means that it lies within what those standards specify or allow.
 
 | Requirement | Section | Interaction with IEEE standards |
 |-------------|---------|---------------------------------|
@@ -447,3 +528,8 @@ The last column notes where a requirement of §2 to §4 goes beyond, narrows or 
 | Listener declares Listener Ready from the advertisement alone, and Listener Asking Failed on a Talker Failed | §4.3 | None |
 | Listener discards AVTPDUs of another format | §4.3 | None |
 | Talker answers a probe, and a listener sends one every 4 s when it sees no advertisement and stores the stream ID from the answer | §4.4 | None. The command is CONNECT_TX of IEEE 1722.1 |
+| Every talker and listener has an ATDECC entity | §5 | Addition. IEEE 802.1BA does not require IEEE 1722.1 |
+| One ENTITY, with the descriptors and field values of §5.1 | §5.1 | Narrows IEEE 1722.1, which leaves the capability bits and the `buffer_length` to the device |
+| Locking only, with no acquisition | §5.2 | Narrows IEEE 1722.1, which also provides ACQUIRE_ENTITY |
+| At least 16 registered controllers, and a check that each is still present | §5.3 | Goes beyond IEEE 1722.1, which sets no number and no check |
+| The commands of §5.4 | §5.4 | Narrows IEEE 1722.1, in which most of these commands are optional |

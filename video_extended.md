@@ -2,7 +2,7 @@
 
 This tsLAN profile specifies the extended requirements for video streaming compatibility: raw video beyond that of the Basic Video Profile, up to 4320p at 120 frames per second, with more samplings, sample sizes, colour spaces and transfer functions. All requirements of the Basic Video Profile apply, with the following additions.
 
-Version: 0.9-draft
+Version: 1.0-draft
 
 ---
 
@@ -62,7 +62,7 @@ A talker should offer, and a listener may accept, H.264 in the Main or the High 
 | Picture | Progressive, at any picture size and frame rate that the level allows |
 | Sampling | 4:2:0, 8 bits per sample |
 
-The level sets the largest picture, and so the level that a row of the listener table of §2 needs:
+The level sets the largest picture (informative):
 
 | Level | Largest pictures |
 |-------|------------------|
@@ -111,16 +111,16 @@ The tables of this section continue those of the Basic Video Profile (its §2) a
 | 100 Mb/s | As the Basic Video Profile | As the Basic Video Profile |
 | 1 Gb/s | As the Basic Video Profile | As the Basic Video Profile |
 | 2.5 Gb/s | As the Basic Video Profile | 1080p at 30 Hz, and 720p at 60 Hz |
-| 5 Gb/s | 2160p at 60 Hz | 1080p at 60 Hz, and 720p at 120 Hz |
-| 10 Gb/s | 2160p at 120 Hz | 2160p at 30 Hz, and 1080p at 120 Hz |
-| 25 Gb/s | 4320p at 30 Hz | 2160p at 60 Hz |
-| 40 Gb/s | 4320p at 60 Hz | 4320p at 30 Hz, and 2160p at 120 Hz |
-| 100 Gb/s | 4320p at 120 Hz | 4320p at 60 Hz |
-| 200 Gb/s or faster | 4320p at 120 Hz | 4320p at 120 Hz |
+| 5 Gb/s | As the Basic Video Profile | 1080p at 60 Hz, and 720p at 120 Hz |
+| 10 Gb/s | As the Basic Video Profile | 2160p at 30 Hz, and 1080p at 120 Hz |
+| 25 Gb/s | As the Basic Video Profile | 2160p at 60 Hz |
+| 40 Gb/s | As the Basic Video Profile | 4320p at 30 Hz, and 2160p at 120 Hz |
+| 100 Gb/s | As the Basic Video Profile | 4320p at 60 Hz |
+| 200 Gb/s or faster | As the Basic Video Profile | 4320p at 120 Hz |
 
 A listener shall accept the raw video of its row at 8 bits per sample, in standard dynamic range. At 1 Gb/s it shall accept it in 4:2:2 in BT.709, as the Basic Video Profile requires. At 2.5 Gb/s or faster it shall accept it in both samplings, in sRGB and in BT.709.
 
-A listener shall accept the compressed video of its row in every compressed format that it lists, as far as the format carries the picture size and frame rate. MJPEG and H.264 in the Constrained Baseline profile carry none of the entries above those of the Basic Video Profile. For H.264 in the Main or High profile, a listener's H.264 control (§5) shall list at least the level that its row needs (§1.2).
+This profile requires no compressed video beyond that of the Basic Video Profile, at any link rate. A listener that accepts a larger picture or a higher frame rate in a compressed format states it: in its H.264 control for the Main or High profile (§5), and in its VIDEO_CLUSTER descriptor as the Basic Video Profile specifies.
 
 **Talkers.** On each port that carries video streams, a talker shall offer at least:
 
@@ -137,26 +137,18 @@ These requirements are a minimum, as in the Basic Video Profile. A talker may of
 
 ## 3. Links and SR Class
 
-A raw video stream takes the following bandwidth on the wire (informative):
+A raw video stream at 8 bits per sample takes the following bandwidth on the wire (informative):
 
 | Picture size | Sampling | Bits per sample | 30 Hz | 60 Hz | 120 Hz |
 |--------------|----------|-----------------|-------|-------|--------|
 | 1280 × 720 | 4:2:2 | 8 | 0.47 Gb/s | 0.94 Gb/s | 1.87 Gb/s |
 | 1280 × 720 | 4:4:4 | 8 | 0.70 Gb/s | 1.40 Gb/s | 2.81 Gb/s |
-| 1280 × 720 | 4:2:2 | 10 | 0.59 Gb/s | 1.18 Gb/s | 2.37 Gb/s |
-| 1280 × 720 | 4:4:4 | 10 | 0.88 Gb/s | 1.76 Gb/s | 3.52 Gb/s |
 | 1920 × 1080 | 4:2:2 | 8 | 1.05 Gb/s | 2.11 Gb/s | 4.21 Gb/s |
 | 1920 × 1080 | 4:4:4 | 8 | 1.57 Gb/s | 3.14 Gb/s | 6.28 Gb/s |
-| 1920 × 1080 | 4:2:2 | 10 | 1.32 Gb/s | 2.64 Gb/s | 5.28 Gb/s |
-| 1920 × 1080 | 4:4:4 | 10 | 1.96 Gb/s | 3.92 Gb/s | 7.85 Gb/s |
 | 3840 × 2160 | 4:2:2 | 8 | 4.21 Gb/s | 8.42 Gb/s | 16.85 Gb/s |
 | 3840 × 2160 | 4:4:4 | 8 | 6.28 Gb/s | 12.56 Gb/s | 25.12 Gb/s |
-| 3840 × 2160 | 4:2:2 | 10 | 5.25 Gb/s | 10.49 Gb/s | 20.99 Gb/s |
-| 3840 × 2160 | 4:4:4 | 10 | 7.85 Gb/s | 15.70 Gb/s | 31.39 Gb/s |
 | 7680 × 4320 | 4:2:2 | 8 | 16.78 Gb/s | 33.55 Gb/s | 67.11 Gb/s |
 | 7680 × 4320 | 4:4:4 | 8 | 25.12 Gb/s | 50.23 Gb/s | 100.46 Gb/s |
-| 7680 × 4320 | 4:2:2 | 10 | 20.99 Gb/s | 41.98 Gb/s | 83.96 Gb/s |
-| 7680 × 4320 | 4:4:4 | 10 | 31.39 Gb/s | 62.79 Gb/s | 125.58 Gb/s |
 
 A talker or listener of this profile shall have at least one port of 1 Gb/s or faster. It shall send and receive each raw video stream on a port where the stream fits within the bandwidth available to the SR classes, which by default is 75% of the port's rate.
 
@@ -271,7 +263,6 @@ The bridge itself, including its clocks and its control on the RTP side, is outs
 
 The following points are open in this draft:
 
-- **Compressed video above 2160p at 30 Hz.** The listener table of §2 keeps compressed video one step ahead of raw video, up to 4320p at 120 Hz. Above the Basic Video Profile, only JPEG XS and H.264 in the Main or High profile carry these sizes, so the entries require a listener of the Main or High profile to decode level 5.2 at 5 Gb/s and up to level 6.2 at 100 Gb/s. It is open whether the link rate of a port should set the level of a decoder in this way.
 - **Required raw video formats.** The required formats follow the link rate (§2). It is open whether a listener with a small display, such as a 1080p monitor on a link of 10 Gb/s, has to accept 2160p. It is also open whether a talker built for 2160p has to offer 720p at 30 Hz, which allows it to reach a listener on a link of 1 Gb/s. A talker with an sRGB source has to convert the picture to BT.709 in 4:2:2 for that format.
 - **High dynamic range.** RVF has no field for the transfer function, so this draft states it in `evt`, which IEEE 1722-2016 §12.2.8 leaves to upper-level protocols, and advertises it in a CONTROL of its own type (§5). It is open whether `evt` is the right field, and whether a talker may send HLG to a listener that does not list it, since a standard dynamic range display shows HLG acceptably. The mastering display and light level metadata of PQ, HDR10+ and Dolby Vision are not carried. Samples of 12 bits are not covered.
 - **Link speed.** The required formats assume that the SR classes may use 75% of a port. 1280 × 720 at 30 Hz in 4:4:4 fits a port of 1 Gb/s in Class B and not in Class A, so only 4:2:2 is required at 1 Gb/s. The smallest raw video format of this profile, 1280 × 720 at 24 Hz in 4:2:2 at 8 bits, takes 0.37 Gb/s, so at 100 Mb/s only the 320 × 240 picture of the Basic Video Profile is required. It is open whether 2160p at 120 Hz, which needs 25 Gb/s to 50 Gb/s, and 4320p, which needs 40 Gb/s to 200 Gb/s, belong in this profile uncompressed or only as JPEG XS.
@@ -304,12 +295,11 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | EV-08 | On each port whose link operates at 1 Gb/s or faster, offers raw video at 720p at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range | M | §2 |
 | EV-10 | Sends sRGB in 4:4:4 only and BT.2020 at 10 bits only, and sends no pixel depth, pixel format or colour space that IEEE 1722-2016 defines other than those of §1.1 | M | §1.1 |
 | EV-12 | Sets `evt`, `pixel_depth`, `pixel_format` and `colorspace` in each AVTPDU to the values of §4 for its format | M | §4 |
+| EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that the listener table of §2 has for the port's link rate | R | §2 |
 | EV-32 | Sets the colour space of §5 in the RVF cluster of its raw video stream | M | §5 |
 | EV-36 | Offers H.264 in the Main or High profile | R | §1.2 |
-| EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that the listener table of §2 has for the port's link rate | R | §2 |
 | | **Listener** | | |
 | EV-17 | On each port that carries video streams, accepts raw video at every named picture size and frame rate up to those of §2 for the port's link rate, at 8 bits per sample, in standard dynamic range, and at 2.5 Gb/s or faster in both samplings, in sRGB and in BT.709 | M | §2 |
-| EV-34 | Accepts, in every compressed format it lists, every named picture size and frame rate that the format carries up to those of §2 for the port's link rate | M | §2 |
 | EV-18 | Treats an `evt` above 2 as 0, and ignores `evt` where it accepts neither HLG nor PQ | M | §4 |
 | | **Device that offers or accepts JPEG XS** | | |
 | EV-22 | Carries the ISO/IEC 21122-1 codestream in CVF with the payload of RFC 9134, at a constant bit rate, at the picture sizes and frame rates of §2 with the sampling and colour of §1.1 | M | §1.3 |
@@ -320,7 +310,6 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | | **Device that offers or accepts H.264 in the Main or High profile** | | |
 | EV-27 | Carries the Main or the High profile up to level 6.2, in 4:2:0 at 8 bits per sample, at picture sizes and frame rates that the level allows, and meets every other requirement of the Basic Video Profile for H.264 | M | §1.2 |
 | EV-29 | As a talker, reserves the `MaxIntervalFrames` its bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate within the maximum of its level | M | §1.2 |
-| EV-37 | As a talker, sends no B pictures | R | §1.2 |
 | EV-30 | As a listener, decodes every stream of a profile and level that its H.264 control lists and of every lower level of that profile, and presents each picture at its presentation time | M | §1.2 |
-| EV-35 | As a listener, lists in its H.264 control at least the level that the compressed video of §2 needs for the port's link rate | M | §1.2, §2 |
 | EV-31 | Has an H.264 CONTROL of type `0x8C1F6436C1000004` for its H.264 stream, whose options are the profiles and levels it sends or decodes | M | §5 |
+| EV-37 | As a talker, sends no B pictures | R | §1.2 |
