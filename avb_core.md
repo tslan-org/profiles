@@ -15,7 +15,7 @@ Each requirement is written out in full in this profile. The table of §8 shows 
 - **Time synchronization:** rules for every port that keep `asCapable` stable, intervals and timeouts for the media clock domain, and a Working Clock domain for control systems, with a query that reports its state (§2).
 - **Stream reservation:** MRP timers and PDU handling, SR class domains, VLAN membership, and reservation parameters (§3).
 - **Connections:** a listener that is bound to a stream connects to it whenever the stream is advertised, with no controller present (§4).
-- **Entity model:** the ATDECC entity that every talker and listener has, with the descriptors, locking, notifications and commands that all of them share (§5).
+- **Entity model:** the ATDECC entity that every talker and listener has, with the descriptors, locking, notifications and commands that all of them share, and a query that lists the profiles a device follows (§5).
 - **Core requirements that are often missed:** a checklist, with no new rules (§6).
 - **Comparison:** how each requirement relates to the IEEE standards (§8).
 
@@ -353,7 +353,7 @@ The descriptors shall have the following values:
 | Field | Value |
 |-------|-------|
 | `entity_model_id` of the ENTITY | A valid EUI-64, neither all zeros nor all ones. It shall change whenever the static part of the entity model changes, such as after a firmware update that changes it |
-| `entity_capabilities` of the ENTITY | AEM_SUPPORTED and GPTP_SUPPORTED set. CLASS_A_SUPPORTED and CLASS_B_SUPPORTED set for each SR class the device supports. VENDOR_UNIQUE_SUPPORTED set where it implements a vendor-unique command. AEM_PERSISTENT_ACQUIRE_SUPPORTED, GENERAL_CONTROLLER_IGNORE and ENTITY_NOT_READY clear |
+| `entity_capabilities` of the ENTITY | AEM_SUPPORTED, GPTP_SUPPORTED and VENDOR_UNIQUE_SUPPORTED set. CLASS_A_SUPPORTED and CLASS_B_SUPPORTED set for each SR class the device supports. AEM_PERSISTENT_ACQUIRE_SUPPORTED, GENERAL_CONTROLLER_IGNORE and ENTITY_NOT_READY clear |
 | `talker_stream_sources` and `listener_stream_sinks` of the ENTITY | The largest number of streams the device can send, and can receive, at one time in any configuration |
 | `interface_flags` of each AVB_INTERFACE | GPTP_SUPPORTED and SRP_SUPPORTED set |
 | `buffer_length` of each STREAM_INPUT | A valid value of at least 2 126 000 ns (IEEE 1722-2016 §4.3.3) |
@@ -395,6 +395,55 @@ An entity shall respond to the following commands, each as IEEE 1722.1-2021 spec
 | GET_MAX_TRANSIT_TIME (§7.4.78) and SET_MAX_TRANSIT_TIME (§7.4.77) | Each stream output. SET_MAX_TRANSIT_TIME is refused with STREAM_IS_RUNNING while the output is streaming |
 
 A stream profile adds the commands of its own descriptors, such as SET_STREAM_FORMAT.
+
+### 5.5 Profiles Query
+
+A controller reads which tsLAN profiles a device follows through the profiles query, so that it knows which rules to apply to the device before it uses them. The pairing of audio with video in the Basic Video Profile is one such rule: it has a meaning only on a device that follows that profile.
+
+The query is an IEEE 1722.1 AECP `VENDOR_UNIQUE_COMMAND` / `VENDOR_UNIQUE_RESPONSE` exchange (IEEE 1722.1-2021 §9.6) under the MA-S of the AVB Lite Profile, with the sub-protocol identifier `0x00B`:
+
+| Bits  | Field | Value |
+|-------|-------|-------|
+| 47 to 12 | MA-S OUI | `0x8C1F6436C` |
+| 11 to 0  | Sub-protocol identifier | `0x00B` |
+
+On the wire, this identifier is encoded as the 6 bytes `8C 1F 64 36 C0 0B`.
+
+The command and the response both begin with the following fields after `protocol_id`:
+
+| Offset | Length | Field | Value |
+|--------|--------|-------|-------|
+| 0 | 2 | `u` (bit 15), `command_type` (bits 14 to 0) | `u` is 0; `command_type` is `0x0000`, GET_PROFILES |
+| 2 | 2 | `descriptor_type` | ENTITY (`0x0000`) |
+| 4 | 2 | `descriptor_index` | 0 |
+
+The command carries no further fields. The response continues with the following fields:
+
+| Offset | Length | Field | Value |
+|--------|--------|-------|-------|
+| 6 | 1 | `protocol_version` | The version of this query that the device implements: 1 |
+| 7 | 1 | `entry_length` | The length of each entry in octets: 4 |
+| 8 | 1 | `profile_count` | The number of entries that follow |
+| 9 | 1 | reserved | 0 |
+| 10 | 4 for each entry | entries | One entry for each profile the device follows |
+
+Each entry has the following fields:
+
+| Offset | Length | Field | Value |
+|--------|--------|-------|-------|
+| 0 | 1 | `profile` | The number of the profile, from the table of profile numbers in the README of the tsLAN profiles |
+| 1 | 1 | `version_major` | The first number of the version of the profile that the device was built to |
+| 2 | 1 | `version_minor` | The second number of that version |
+| 3 | 1 | `flags` | Bit 0 TALKER, bit 1 LISTENER, bit 2 CONTROLLER, bit 3 BRIDGE: the device follows the profile in that role. Bit 7 DRAFT: that version of the profile was a draft. Bits 4 to 6 are zero |
+
+- An entity shall answer the query. It shall list this profile, and each other tsLAN profile that it follows, once each and in ascending order of profile number.
+- An entity shall list a profile only if it meets every mandatory requirement that the profile has for each role it flags. A device that follows a profile which builds on another, as the Extended Video Profile builds on the Basic Video Profile, lists both.
+- A profile may have roles of its own, such as an access point. The entry then flags those of the four roles above that the device also has, and the profile's own query gives the rest.
+- The response states what the device was built to do. It shall not change while the device runs.
+- A response's `status` shall take the values of IEEE 1722.1-2021 Table 7-141, under the same names. The values used are SUCCESS, and NO_SUCH_DESCRIPTOR for a descriptor other than the ENTITY.
+- A controller shall ignore an entry whose profile number it does not know, and shall use `entry_length` to find each entry. The `protocol_version` field counts changes to this query, and is separate from the version of this profile. A later version only adds fields at the end of an entry or of the response.
+
+A response states what the device claims, and does not show that the device was tested or certified (informative).
 
 ---
 
@@ -483,6 +532,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CORE-52 | Sends an unsolicited notification to each registered controller, other than the one that made the change, when its dynamic state changes | M | §5.3 |
 | CORE-53 | Sends CONTROLLER_AVAILABLE to a registered controller that has been silent for 30 s to 60 s, and removes one that does not answer | M | §5.3 |
 | CORE-54 | Responds to the commands of §5.4, refusing SET_CONFIGURATION and SET_MAX_TRANSIT_TIME with STREAM_IS_RUNNING while a stream is in use, and START_STREAMING and STOP_STREAMING on a stream output with NOT_SUPPORTED | M | §5.4 |
+| CORE-55 | Answers GET_PROFILES with one entry for this profile and for each other tsLAN profile it follows, each with the version it was built to, its roles and the DRAFT flag, and lists a profile only if it meets every mandatory requirement of that profile for those roles | M | §5.5 |
 
 ---
 
@@ -533,3 +583,4 @@ The last column notes where a requirement of §2 to §5 goes beyond, narrows or 
 | Locking only, with no acquisition | §5.2 | Narrows IEEE 1722.1, which also provides ACQUIRE_ENTITY |
 | At least 16 registered controllers, and a check that each is still present | §5.3 | Goes beyond IEEE 1722.1, which sets no number and no check |
 | The commands of §5.4 | §5.4 | Narrows IEEE 1722.1, in which most of these commands are optional |
+| Profiles query | §5.5 | Addition. A vendor-unique IEEE 1722.1 exchange; IEEE 1722.1 has no field for the profiles of another body |
