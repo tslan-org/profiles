@@ -157,7 +157,7 @@ The same protocol carries SET_LITE_CONFIG (`command_type` `0x0001`), which a con
 | 4 | 1 | `config_flags` | Bit 0 ESCALATION_ALLOWED: talkers on the interface may escalate streams to multicast (§6). All other bits are zero. |
 | 5 | 3 | reserved | 0 |
 
-The response carries the configuration that the interface has after the command. Its `status` is SUCCESS; NO_SUCH_DESCRIPTOR for an `avb_interface_index` that the endpoint does not have; BAD_ARGUMENTS if a reserved bit is set; ENTITY_ACQUIRED or ENTITY_LOCKED if another controller has acquired or locked the entity, as for the AEM SET commands; or NOT_IMPLEMENTED from an endpoint that does not support AVB Lite. The configuration shall persist across restarts. Escalation shall not be allowed until a controller or the operator allows it. Any change shall be reported with an unsolicited GET_LITE_STATUS response.
+The response carries the configuration that the interface has after the command. Its `status` is SUCCESS; NO_SUCH_DESCRIPTOR for an `avb_interface_index` that the endpoint does not have; BAD_ARGUMENTS if a reserved bit is set; ENTITY_LOCKED if another controller has locked the entity, as for the AEM SET commands; or NOT_IMPLEMENTED from an endpoint that does not support AVB Lite. The configuration shall persist across restarts. Escalation shall not be allowed until a controller or the operator allows it. Any change shall be reported with an unsolicited GET_LITE_STATUS response.
 
 ### 2.5 Start-up Sequences (informative)
 
