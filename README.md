@@ -55,19 +55,21 @@ The other profiles build on AVB Core, and require their devices to meet it.
 
 Each conformance requirement has an ID made of its profile's prefix and a number, such as `CORE-04`. Test tools and reports cite requirements by these IDs.
 
-| Prefix | Profile |
-|--------|---------|
-| `CORE` | AVB Core |
-| `LITE` | AVB Lite |
-| `WL` | AVB Wireless |
-| `BA` | Basic Audio |
-| `EA` | Extended Audio |
-| `BV` | Basic Video |
-| `EV` | Extended Video |
-| `VA` | Voice Assistant |
-| `CALL` | AV Calling |
-| `ROBO` | Robotics |
-| `TSCF` | Robotics TSCF Streams |
+| Prefix | Profile | Number |
+|--------|---------|--------|
+| `CORE` | AVB Core | 1 |
+| `LITE` | AVB Lite | 2 |
+| `WL` | AVB Wireless | 3 |
+| `BA` | Basic Audio | 4 |
+| `EA` | Extended Audio | 5 |
+| `BV` | Basic Video | 6 |
+| `EV` | Extended Video | 7 |
+| `VA` | Voice Assistant | 8 |
+| `CALL` | AV Calling | 9 |
+| `ROBO` | Robotics | 10 |
+| `TSCF` | Robotics TSCF Streams | 11 |
+
+The Number column gives each profile's number. A device lists the profiles it follows by these numbers in its answer to the profiles query of the AVB Core Profile (its §5.5). A number stays with its profile and is never given to another.
 
 An ID stays with its requirement in later versions of the profile, and is never given to another requirement, even after its own is removed. A new requirement takes the next number not yet used.
 
