@@ -436,14 +436,14 @@ Each entry has the following fields:
 | 2 | 1 | `version_minor` | The second number of that version |
 | 3 | 1 | `flags` | Bit 0 TALKER, bit 1 LISTENER, bit 2 CONTROLLER, bit 3 BRIDGE: the device follows the profile in that role. Bit 7 DRAFT: that version of the profile was a draft. Bits 4 to 6 are zero |
 
-- An entity shall answer the query. It shall list this profile, and each other tsLAN profile that it follows, once each and in ascending order of profile number.
+- An entity shall answer the query. It shall list each tsLAN profile that it follows, once each and in ascending order of profile number. A device that meets this profile therefore lists it.
 - An entity shall list a profile only if it meets every mandatory requirement that the profile has for each role it flags. A device that follows a profile which builds on another, as the Extended Video Profile builds on the Basic Video Profile, lists both.
 - A profile may have roles of its own, such as an access point. The entry then flags those of the four roles above that the device also has, and the profile's own query gives the rest.
 - The response states what the device was built to do. It shall not change while the device runs.
 - A response's `status` shall take the values of IEEE 1722.1-2021 Table 7-141, under the same names. The values used are SUCCESS, and NO_SUCH_DESCRIPTOR for a descriptor other than the ENTITY.
 - A controller shall ignore an entry whose profile number it does not know, and shall use `entry_length` to find each entry. The `protocol_version` field counts changes to this query, and is separate from the version of this profile. A later version only adds fields at the end of an entry or of the response.
 
-A response states what the device claims, and does not show that the device was tested or certified (informative).
+A response states what the device claims, and does not show that the device was tested or certified. A device that does not yet meet this profile does not list it, so its response may have no entries (informative).
 
 ---
 
@@ -532,7 +532,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | CORE-52 | Sends an unsolicited notification to each registered controller, other than the one that made the change, when its dynamic state changes | M | §5.3 |
 | CORE-53 | Sends CONTROLLER_AVAILABLE to a registered controller that has been silent for 30 s to 60 s, and removes one that does not answer | M | §5.3 |
 | CORE-54 | Responds to the commands of §5.4, refusing SET_CONFIGURATION and SET_MAX_TRANSIT_TIME with STREAM_IS_RUNNING while a stream is in use, and START_STREAMING and STOP_STREAMING on a stream output with NOT_SUPPORTED | M | §5.4 |
-| CORE-55 | Answers GET_PROFILES with one entry for this profile and for each other tsLAN profile it follows, each with the version it was built to, its roles and the DRAFT flag, and lists a profile only if it meets every mandatory requirement of that profile for those roles | M | §5.5 |
+| CORE-55 | Answers GET_PROFILES with one entry for each tsLAN profile it follows, each with the version it was built to, its roles and the DRAFT flag, and lists a profile only if it meets every mandatory requirement of that profile for those roles | M | §5.5 |
 
 ---
 
