@@ -56,6 +56,7 @@ A robot often carries microphones, speakers, and cameras alongside its control l
 - **Bounded interference:** Priority 7 and SR Class C, the only robotics traffic above SR Classes A and B, are shaped (by CBS, or by a bounded TAS window) and policed on ingress. This keeps the total reserved plus gated bandwidth within 75% of the port rate, and keeps SR Class A latency within Class A's 2 ms budget over all of the robot's trunk hops (§3.2). Priorities 5 and 4 are below SR Classes A and B. AVB media streams are not expected to traverse the narrow 100 Mb/s limb daisy-chains.
 - **Robotics TSCF Streams Profile:** this profile's `JointCommandArray` and `JointStateArray` streams are control streams (`ACF_GPC`, `gpc_msg_id = 8C:1F:64:36:C0:08`) of the Robotics TSCF Streams Profile (`robotics_tscf.md`). IMUs, force/torque sensors, and tactile maps may use that profile's `ACF_SENSOR` sensor and event streams and its SR classes (this profile's §3.1).
 - **Wireless and Lite profiles:** Robotics endpoints that connect over Wi-Fi (such as an untethered operator console or an auxiliary wireless sensor) follow the **AVB Wireless Profile** on the wireless hop. Auxiliary AVB media endpoints without a full TSN bridge may use the **AVB Lite Profile**, while closed-loop actuation remains on wired TSN links that meet Tier 1 or Tier 2.
+- **EtherCAT devices:** drives and sensors on an EtherCAT segment may be attached through a gateway that is a zonal endpoint of this profile (Annex B).
 - **DDS-TSN:** DDS traffic without a reservation (such as ROS 2 over DDS) runs at priority 0 (§3.1). DDS applications that need reserved delivery between compute nodes may describe their streams with OMG DDS Extensions for Time Sensitive Networking (DDS-TSN) 1.0 and reserve them in SR Class A or B, either through MSRP (the fully distributed model of IEEE 802.1Q-2022 Clause 46) or through static bridge configuration, within the 75% port budget (§3.2). The DDS-TSN traffic specification supplies the MSRP TSpec: `max_bytes_per_sample` (plus the IP and UDP headers, when the stream runs over UDP/IP) sets `MaxFrameSize`, and `MaxIntervalFrames` is the largest number of frames, one per fragment, that the talker sends in any one class measurement interval. The talker tags each frame with the stream's VLAN and priority and sends it to the stream's group destination MAC address (§6.1), either directly over Ethernet (DDS-TSN Annex A) or over UDP/IP with the end station transforming the stream (DDS-TSN §8.3.2), because this profile does not require bridges to identify streams by their IP and UDP header fields. Like perception streams, these streams are kept off limb ports (§3.3). SR Class C and priority 7 remain dedicated to the streams of this profile and of the Robotics TSCF Streams Profile, and DDS-TSN defines no end-to-end integrity, so actuator commands and safety heartbeats stay on the frames defined in §4 and §5 (informative).
 
 ### 1.5 Draft Notes (informative)
@@ -510,3 +511,83 @@ Wheeled autonomous vehicles and heavy mobile robots have lower mechanical resona
 | ADAS sensor fusion and path planning | Internal to compute | 20 to 50 Hz (20 to 50 ms) | 20 to 50 ms | Internal | Computes drivable trajectories and longitudinal and lateral targets for the 500 Hz to 1 kHz drive-by-wire controller |
 
 - **Coexistence and redundancy:** Because ADAS drive-by-wire loops run at 500 Hz to 1 kHz (1 to 2 ms cycles) while multi-camera and LiDAR perception consumes hundreds of megabits per second on gigabit trunks, Tier 1 (1 Gb/s trunks with CBS + PSFP) meets automotive latency bounds. Tier 2 adds TAS (802.1Qbv), Frame Preemption (802.1Qbu / 802.3br), and optional FRER (802.1CB) plus 802.1AS-2025 Hot Standby on safety-critical steer-by-wire and brake-by-wire paths.
+
+---
+
+## Annex B. Gateway to an EtherCAT Segment (informative)
+
+Many drives and sensors available for robots use EtherCAT (IEC 61158 Type 12, IEC 61784-2 CPF 12). This annex describes how a gateway attaches a segment of such devices to a network of this profile. It adds no requirements: the gateway is a zonal endpoint (§1.1), and the requirements of this profile for an actuator or zonal endpoint apply to it for each joint behind it.
+
+EtherCAT is a registered trademark and patented technology, licensed by Beckhoff Automation GmbH, Germany.
+
+### B.1 Gateway Model
+
+The gateway has a port on the network of this profile and a port that is the master of an EtherCAT segment. It ends the streams of this profile and exchanges process data with the devices of the segment.
+
+- EtherCAT frames stay on the segment. A device of the segment changes each frame as the frame passes through it, and a bridge of this profile forwards a frame only after receiving all of it, so the frames cannot be carried across the network.
+- The streams of this profile stay on the network. The devices of the segment do not see them, and they do not run IEEE 802.1AS or IEEE 1722.1.
+- To a controller, the gateway is an endpoint with one slot for each joint (§6.1). The controller does not need to know that EtherCAT is behind it.
+- The gateway declares the conformance tier (§1.2) that its network port meets.
+
+### B.2 Time and Cycle Alignment
+
+The devices of a segment share a time base through EtherCAT's distributed clocks. The reference clock of a segment is its first device that has a distributed clock, and the master keeps the other devices aligned to it. The gateway relates that time base to the Working Clock (§2.1). It either steers the reference clock to the Working Clock, or measures the offset and rate between the two and converts each time that crosses it. While the Working Clock is in use it does not step, so a segment that is steered to it does not step either.
+
+The gateway runs the segment at the cycle period `T_cycle` of the command stream, or at a period that divides it evenly. It places the synchronization event of each drive, the instant at which the drive takes its new setpoint, at the execution time `t_exec` of the command (§4.1).
+
+A command needs time to pass through the gateway and the segment. With `T_ecat` for the cycle period of the segment and `T_gw` for the longest time the gateway takes to process a command, a command reaches a drive in time when it arrives at the gateway no later than:
+
+```text
+t_exec - T_ecat - T_gw
+```
+
+The controller allows for this when it chooses `t_exec`, and the sum stays within `max_exec_horizon_ns` (§5.3). The gateway rejects a command that arrives later with `DEADLINE_MISS`, as an actuator does (§5.2).
+
+For joint state, the gateway converts the time at which the drives latched their inputs to Working Clock time and sends it as `reference_obs_ns`, with any difference between drives in `obs_offset_ns` (§4.3.3). The state that a controller receives through a gateway is up to `T_ecat` older than the state of an actuator connected directly, and its timestamps say so.
+
+### B.3 Mapping to the Drive Profile
+
+Most EtherCAT drives follow the CiA 402 drive profile (IEC 61800-7-201 and IEC 61800-7-301). The gateway maps each `JointCommand` slot (§4.3.2) to the objects of one drive:
+
+| `command_mode` | Drive mode (object `0x6060`) | Objects written |
+|----------------|------------------------------|-----------------|
+| `4` Position | Cyclic synchronous position (8) | Target position `0x607A`, with `velocity_rad_s` as velocity offset `0x60B1` and `torque_ff_nm` as torque offset `0x60B2` |
+| `5` Velocity | Cyclic synchronous velocity (9) | Target velocity `0x60FF`, with `torque_ff_nm` as torque offset `0x60B2` |
+| `3` Torque | Cyclic synchronous torque (10) | Target torque `0x6071` |
+| `2` Impedance | Cyclic synchronous torque (10) | Target torque `0x6071`, computed by the gateway |
+| `1` Damping, `0` Disabled | None | Controlword `0x6040` only |
+
+The drive profile has no impedance mode. For `command_mode` 2 the gateway computes the torque itself from `position_rad`, `velocity_rad_s`, `torque_ff_nm`, `kp` and `kd` and the latest measured position and velocity. Its loop runs once per segment cycle, so it is slower than the loop of an actuator that implements the mode itself, and the stiffness it can hold is lower.
+
+`max_torque_q12_4` maps to the maximum torque `0x6072`. Each `JointState` slot (§4.3.3) is filled from the position actual value `0x6064`, the velocity actual value `0x606C`, the torque actual value `0x6077` and the DC link voltage `0x6079`.
+
+The drive profile counts position in encoder increments and torque in thousandths of the rated torque of the motor. The gateway converts these to the radians and newton metres of this profile, at the joint and not at the motor, so it holds the gear ratio, the encoder resolution and the rated torque of each joint.
+
+### B.4 Safety States and Faults
+
+The gateway runs the actuator safety state machine (§5.4) for each joint and drives the state machine of the drive profile through the controlword `0x6040` to match:
+
+| State of this profile | State of the drive |
+|-----------------------|--------------------|
+| Init, Armed | Switched on or below, with no torque |
+| Active, CommandCoast | Operation enabled |
+| Damping | Operation enabled in cyclic synchronous torque mode, with the gateway computing the damping torque |
+| SafeTorqueOff | Switch on disabled, with the brake engaged |
+
+- **Drive faults.** The gateway reads the statusword `0x6041` and the error code `0x603F` of each drive and sets `OVERTEMP`, `OVERCURRENT` or `BUS_VOLTAGE` in the joint's `fault_flags`. A drive in its fault state is reported as SafeTorqueOff.
+- **Loss of a drive.** When a drive stops answering or the segment is broken, the gateway reports each joint it can no longer reach as SafeTorqueOff and sends an unsolicited notification (§6.2). This draft has no fault flag for a device that is lost behind a gateway.
+- **Loss of the gateway.** A drive stops by its own process data watchdog when the frames of the segment stop. The watchdog period is set no longer than the time this profile allows an actuator before it enters Damping.
+- **Integrity.** The gateway verifies the CRC-32C of this profile (§5.1), and that protection ends there. On the segment, the frame check sequence and the working counter of EtherCAT detect errors. A safety case covers the gateway and the segment as part of the path.
+- **Functional safety.** Safety over EtherCAT (IEC 61784-3-12) is outside this annex. The hardware Safe Torque Off line of each drive is wired as for any other actuator and does not depend on the gateway.
+
+### B.5 Entity Model and Other Devices
+
+The gateway has one IEEE 1722.1 entity (§6.2). Its command STREAM_INPUT and its state STREAM_OUTPUT carry one slot for each drive, in the order of the segment unless configured otherwise. It can offer the parameters of a drive that this profile exposes as CONTROL descriptors, such as gain limits and homing, by reading and writing the object dictionary of the drive.
+
+A device of the segment that is not a drive, such as a force and torque sensor or an input and output module, can be carried in the sensor and event streams of the Robotics TSCF Streams Profile.
+
+### B.6 Limits
+
+- The gateway is a single point of failure for every joint of its segment.
+- A segment adds at least `T_ecat + T_gw` to the command path and up to `T_ecat` to the state path. The round-trip budget of §3.2 includes both.
+- The joints behind a gateway share its conformance tier and its network link, so a fault on that link stops all of them.
