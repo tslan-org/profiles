@@ -79,6 +79,8 @@ A stream may contain B pictures, so pictures may arrive in an order other than t
 
 **Reservation.** A talker shall reserve the `MaxIntervalFrames` that the highest bit rate it is set to send needs, with a `MaxFrameSize` of at most 1500, and should reserve no more than that. It shall send no more AVTPDUs in each class interval than its reservation allows, and shall limit each picture to the data its reservation can carry in one frame period. The bit rate shall not exceed the maximum of the stream's profile and level (ITU-T H.264 Table A-1). An AVTP stream carries every NAL unit, so both bit rates count every NAL unit, and the maximum is the one that ITU-T H.264 derives with `cpbBrNalFactor`. At level 5.1 it is 288 Mb/s for the Main profile and 360 Mb/s for the High profile.
 
+The limits that the Basic Video Profile sets on `MaxIntervalFrames` for the link rate of a port (its §4) shall apply at every profile and level. At 2.5 Gb/s or faster the limit is 8, which carries about 375 Mb/s of H.264. A stream at level 6.1 or 6.2 therefore cannot use the whole bit rate of its level.
+
 ### 1.3 JPEG XS (optional)
 
 A talker may offer, and a listener may accept, video compressed with JPEG XS. The stream shall have the following parameters:
@@ -275,7 +277,7 @@ The following points are open in this draft:
 - **Raw video packing.** IEEE 1722-2016 Clause 12 leaves open the order of the components and the packing of the samples, which §1.1 takes from RFC 4175. RFC 4175 does not state the bit order of a sample, so §1.1 specifies the most significant bit first. IEEE 1722-2016 §12.2.19 lets an AVTPDU end in the middle of a pixel or of a 10-bit sample, so a bridge to RTP has to divide those lines again.
 - **Connector data.** The HDMI InfoFrames and the ancillary data of SDI are not carried.
 - **Bridge role.** It is open whether a bridge between AVTP and RTP is specified in this profile or in a profile of its own.
-- **H.264.** The bit rate of a Main or High profile stream is limited only by its level, which allows up to 360 Mb/s in the High profile at level 5.1 and more at the levels above it. It is open whether this profile sets a lower limit. IEEE 1722.1-2021 provides no way for a listener to request an IDR picture.
+- **H.264.** IEEE 1722.1-2021 provides no way for a listener to request an IDR picture.
 - **H.265 and AV1.** Neither is in this draft. IEEE 1722-2016 Table 20 assigns no `format_subtype` value to either. It is open whether the 2025 revision of IEEE 1722 does, and whether either becomes an option of this profile once it can be carried. H.265 is licensed through more than one patent pool, and AV1 is offered without royalty by the Alliance for Open Media.
 - **Other additions.** SDI in SVF and interlaced video are not in this draft.
 
@@ -311,7 +313,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | EV-25 | Has a transfer function CONTROL of type `0x8C1F6436C1000003` for its raw video stream, whose options are the transfer functions it sends or accepts and whose current value is the one in use, and sends an unsolicited notification when that value changes | M | §5 |
 | | **Device that offers or accepts H.264 in the Main or High profile** | | |
 | EV-27 | Carries the Main or the High profile up to level 6.2, in 4:2:0 at 8 bits per sample, at picture sizes and frame rates that the level allows, and meets every other requirement of the Basic Video Profile for H.264 | M | §1.2 |
-| EV-29 | As a talker, reserves the `MaxIntervalFrames` that its highest bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate, counted over every NAL unit, within the maximum of its profile and level | M | §1.2 |
+| EV-29 | As a talker, reserves the `MaxIntervalFrames` that its highest bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate, counted over every NAL unit, within the maximum of its profile and level and within the `MaxIntervalFrames` limit of the Basic Video Profile for the link rate of its port | M | §1.2 |
 | EV-30 | As a listener, decodes every stream of a profile and level that its H.264 control lists and of every lower level of that profile, and presents each picture at its presentation time | M | §1.2 |
 | EV-31 | Has an H.264 CONTROL of type `0x8C1F6436C1000004` for its H.264 stream, whose options are the profiles and levels it sends or decodes, and whose current value on a listener is the option with the greatest numeric value | M | §5 |
 | EV-37 | As a talker, sends no B pictures | R | §1.2 |
