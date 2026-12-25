@@ -77,7 +77,7 @@ A controller should connect a Main or High profile stream only to a listener who
 
 A stream may contain B pictures, so pictures may arrive in an order other than the order of display. A talker should send no B pictures, because a listener has to hold pictures back to put them in order, which delays every picture. A listener shall present each picture at its presentation time.
 
-**Reservation.** A talker shall reserve the `MaxIntervalFrames` that the bit rate of its stream needs, with a `MaxFrameSize` of at most 1500. It shall send no more AVTPDUs in each class interval than its reservation allows, and shall limit each picture to the data its reservation can carry in one frame period. The bit rate shall not exceed the maximum of the stream's level (ITU-T H.264 Table A-1).
+**Reservation.** A talker shall reserve the `MaxIntervalFrames` that the highest bit rate it is set to send needs, with a `MaxFrameSize` of at most 1500, and should reserve no more than that. It shall send no more AVTPDUs in each class interval than its reservation allows, and shall limit each picture to the data its reservation can carry in one frame period. The bit rate shall not exceed the maximum of the stream's profile and level (ITU-T H.264 Table A-1). An AVTP stream carries every NAL unit, so both bit rates count every NAL unit, and the maximum is the one that ITU-T H.264 derives with `cpbBrNalFactor`. At level 5.1 it is 288 Mb/s for the Main profile and 360 Mb/s for the High profile.
 
 ### 1.3 JPEG XS (optional)
 
@@ -102,7 +102,7 @@ This profile names one picture size in addition to those of the Basic Video Prof
 |--------------|----------------|
 | 4320p | 7680 × 4320 |
 
-The tables of this section continue those of the Basic Video Profile (its §2) and are read in the same way: a listener accepts every named picture size up to the one in an entry, at every frame rate up to that entry's, and the rules of that profile for the link rate of a port apply.
+The tables of this section continue those of the Basic Video Profile (its §2) and are read in the same way: a listener accepts every named picture size up to the one in an entry, and the rules of that profile for the link rate of a port apply. In raw video, a listener shall accept each of those picture sizes at each of 24, 25, 30, 50, 60, 100 and 120 Hz, without the pull-down, that is no higher than the frame rate of the entry.
 
 **Listeners.** On each port that carries video streams, a listener shall accept:
 
@@ -113,12 +113,14 @@ The tables of this section continue those of the Basic Video Profile (its §2) a
 | 2.5 Gb/s | As the Basic Video Profile | 1080p at 30 Hz, and 720p at 60 Hz |
 | 5 Gb/s | As the Basic Video Profile | 1080p at 60 Hz, and 720p at 120 Hz |
 | 10 Gb/s | As the Basic Video Profile | 2160p at 30 Hz, and 1080p at 120 Hz |
-| 25 Gb/s | As the Basic Video Profile | 2160p at 60 Hz |
+| 25 Gb/s | As the Basic Video Profile | 2160p at 60 Hz, and 1080p at 120 Hz |
 | 40 Gb/s | As the Basic Video Profile | 4320p at 30 Hz, and 2160p at 120 Hz |
-| 100 Gb/s | As the Basic Video Profile | 4320p at 60 Hz |
+| 100 Gb/s | As the Basic Video Profile | 4320p at 60 Hz, and 2160p at 120 Hz |
 | 200 Gb/s or faster | As the Basic Video Profile | 4320p at 120 Hz |
 
 A listener shall accept the raw video of its row at 8 bits per sample, in standard dynamic range. At 1 Gb/s it shall accept it in 4:2:2 in BT.709, as the Basic Video Profile requires. At 2.5 Gb/s or faster it shall accept it in both samplings, in sRGB and in BT.709.
+
+These requirements come to 72 raw video formats at 10 Gb/s and 105 at 200 Gb/s. One STREAM_INPUT descriptor holds 46, so such a listener divides its formats among several STREAM_INPUTs as §5 of the Basic Video Profile specifies (informative).
 
 This profile requires no compressed video beyond that of the Basic Video Profile, at any link rate. A listener that accepts a larger picture or a higher frame rate in a compressed format states it: in its H.264 control for the Main or High profile (§5), and in its VIDEO_CLUSTER descriptor as the Basic Video Profile specifies.
 
@@ -129,7 +131,7 @@ This profile requires no compressed video beyond that of the Basic Video Profile
 | 100 Mb/s | As the Basic Video Profile | As the Basic Video Profile |
 | 1 Gb/s or faster | As the Basic Video Profile | 720p at 30 Hz |
 
-A talker shall offer the raw video of its row at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range, so a talker and a listener whose links both operate at 1 Gb/s or faster share this format. On each port, a talker should also offer the largest picture size and the highest frame rate of its source that the listener table has for that port's link rate. Every other format is optional for a talker.
+A talker shall offer the raw video of its row at 24, 25 or 30 Hz without the pull-down, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range, so a talker and a listener whose links both operate at 1 Gb/s or faster share this format. On each port, a talker should also offer the largest picture size and the highest frame rate of its source that the listener table has for that port's link rate. Every other format is optional for a talker.
 
 These requirements are a minimum, as in the Basic Video Profile. A talker may offer, and a listener may accept, any other picture size, such as 2560 × 1440, and any other frame rate that has a value in IEEE 1722-2016 Table 42.
 
@@ -231,7 +233,7 @@ On a talker, the options shall be the transfer functions it can send, and the cu
 | Options | The `profile_idc` of the profile in the upper octet and the `level_idc` of the level in the lower octet, for example `0x6433` for the High profile at level 5.1 |
 | `signal_type`, `signal_index` | STREAM_OUTPUT or STREAM_INPUT, and the index of the H.264 stream |
 
-On a talker, the options shall be the profiles and levels it can send, and the current value shall be the one it sends. On a listener, the options shall be each profile it decodes at the highest level it decodes, the current value shall be the highest of them, and the control shall be read-only. A device without this control sends and accepts the Constrained Baseline profile of the Basic Video Profile only.
+On a talker, the options shall be the profiles and levels it can send, and the current value shall be the one it sends. On a listener, the options shall be each profile it decodes at the highest level it decodes, the current value shall be the option with the greatest numeric value, and the control shall be read-only. A device without this control sends and accepts the Constrained Baseline profile of the Basic Video Profile only.
 
 ---
 
@@ -273,7 +275,7 @@ The following points are open in this draft:
 - **Raw video packing.** IEEE 1722-2016 Clause 12 leaves open the order of the components and the packing of the samples, which §1.1 takes from RFC 4175. RFC 4175 does not state the bit order of a sample, so §1.1 specifies the most significant bit first. IEEE 1722-2016 §12.2.19 lets an AVTPDU end in the middle of a pixel or of a 10-bit sample, so a bridge to RTP has to divide those lines again.
 - **Connector data.** The HDMI InfoFrames and the ancillary data of SDI are not carried.
 - **Bridge role.** It is open whether a bridge between AVTP and RTP is specified in this profile or in a profile of its own.
-- **H.264.** The bit rate of a Main or High profile stream is limited only by its level, which allows up to 300 Mb/s at level 5.1 and more at the levels above it. It is open whether this profile sets a lower limit. IEEE 1722.1-2021 provides no way for a listener to request an IDR picture.
+- **H.264.** The bit rate of a Main or High profile stream is limited only by its level, which allows up to 360 Mb/s in the High profile at level 5.1 and more at the levels above it. It is open whether this profile sets a lower limit. IEEE 1722.1-2021 provides no way for a listener to request an IDR picture.
 - **H.265 and AV1.** Neither is in this draft. IEEE 1722-2016 Table 20 assigns no `format_subtype` value to either. It is open whether the 2025 revision of IEEE 1722 does, and whether either becomes an option of this profile once it can be carried. H.265 is licensed through more than one patent pool, and AV1 is offered without royalty by the Alliance for Open Media.
 - **Other additions.** SDI in SVF and interlaced video are not in this draft.
 
@@ -292,14 +294,14 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | EV-05 | Has a port of 1 Gb/s or faster, and sends and receives each raw video stream on a port where it fits within the bandwidth available to the SR classes | M | §3 |
 | EV-07 | Supports SR Class A for raw video | M | §3 |
 | | **Talker** | | |
-| EV-08 | On each port whose link operates at 1 Gb/s or faster, offers raw video at 720p at a frame rate of 30 Hz or below, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range | M | §2 |
+| EV-08 | On each port whose link operates at 1 Gb/s or faster, offers raw video at 720p at 24, 25 or 30 Hz without the pull-down, in 4:2:2 at 8 bits per sample, in BT.709, in standard dynamic range | M | §2 |
 | EV-10 | Sends sRGB in 4:4:4 only and BT.2020 at 10 bits only, and sends no pixel depth, pixel format or colour space that IEEE 1722-2016 defines other than those of §1.1 | M | §1.1 |
 | EV-12 | Sets `evt`, `pixel_depth`, `pixel_format` and `colorspace` in each AVTPDU to the values of §4 for its format | M | §4 |
 | EV-26 | On each port, offers the largest picture size and the highest frame rate of its source that the listener table of §2 has for the port's link rate | R | §2 |
 | EV-32 | Sets the colour space of §5 in the RVF cluster of its raw video stream | M | §5 |
 | EV-36 | Offers H.264 in the Main or High profile | R | §1.2 |
 | | **Listener** | | |
-| EV-17 | On each port that carries video streams, accepts raw video at every named picture size and frame rate up to those of §2 for the port's link rate, at 8 bits per sample, in standard dynamic range, and at 2.5 Gb/s or faster in both samplings, in sRGB and in BT.709 | M | §2 |
+| EV-17 | On each port that carries video streams, accepts raw video at every named picture size up to those of §2 for the port's link rate, at each of 24, 25, 30, 50, 60, 100 and 120 Hz up to the frame rate of the entry, at 8 bits per sample, in standard dynamic range, and at 2.5 Gb/s or faster in both samplings, in sRGB and in BT.709 | M | §2 |
 | EV-18 | Treats an `evt` above 2 as 0, and ignores `evt` where it accepts neither HLG nor PQ | M | §4 |
 | | **Device that offers or accepts JPEG XS** | | |
 | EV-22 | Carries the ISO/IEC 21122-1 codestream in CVF with the payload of RFC 9134, at a constant bit rate, at the picture sizes and frame rates of §2 with the sampling and colour of §1.1 | M | §1.3 |
@@ -309,7 +311,8 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | EV-25 | Has a transfer function CONTROL of type `0x8C1F6436C1000003` for its raw video stream, whose options are the transfer functions it sends or accepts and whose current value is the one in use, and sends an unsolicited notification when that value changes | M | §5 |
 | | **Device that offers or accepts H.264 in the Main or High profile** | | |
 | EV-27 | Carries the Main or the High profile up to level 6.2, in 4:2:0 at 8 bits per sample, at picture sizes and frame rates that the level allows, and meets every other requirement of the Basic Video Profile for H.264 | M | §1.2 |
-| EV-29 | As a talker, reserves the `MaxIntervalFrames` its bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate within the maximum of its level | M | §1.2 |
+| EV-29 | As a talker, reserves the `MaxIntervalFrames` that its highest bit rate needs, sends no more AVTPDUs in each class interval than it reserved, limits each picture to the data its reservation can carry in one frame period, and keeps the bit rate, counted over every NAL unit, within the maximum of its profile and level | M | §1.2 |
 | EV-30 | As a listener, decodes every stream of a profile and level that its H.264 control lists and of every lower level of that profile, and presents each picture at its presentation time | M | §1.2 |
-| EV-31 | Has an H.264 CONTROL of type `0x8C1F6436C1000004` for its H.264 stream, whose options are the profiles and levels it sends or decodes | M | §5 |
+| EV-31 | Has an H.264 CONTROL of type `0x8C1F6436C1000004` for its H.264 stream, whose options are the profiles and levels it sends or decodes, and whose current value on a listener is the option with the greatest numeric value | M | §5 |
 | EV-37 | As a talker, sends no B pictures | R | §1.2 |
+| EV-38 | As a talker, reserves no more `MaxIntervalFrames` than its highest bit rate needs | R | §1.2 |

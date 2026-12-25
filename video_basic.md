@@ -18,7 +18,7 @@ Every talker and listener shall support raw video and MJPEG, so any talker and a
 | MJPEG | Compressed | Shall offer | Shall accept |
 | H.264 | Compressed | Should offer | May accept |
 
-In every format, video shall be progressive. The picture sizes and frame rates that a talker offers and a listener accepts depend on the link rate of the port (§2). A talker shall offer each picture size it is required to offer at a frame rate of 30 frames per second or below, so that every listener that accepts the size can accept the stream.
+In every format, video shall be progressive. The picture sizes and frame rates that a talker offers and a listener accepts depend on the link rate of the port (§2). A talker shall offer each picture size it is required to offer at a frame rate of 30 frames per second or below, so that every listener that accepts the size can accept the stream. In raw video, that frame rate shall be 24, 25 or 30 frames per second without the pull-down, which every listener accepts in raw video (§2).
 
 These requirements are a minimum, and a requirement to offer or accept one format does not exclude another. A talker may offer, and a listener may accept, any other format, picture size and frame rate (§2). A listener lists each optional format it accepts (§5). It shall ignore a stream in a format, picture size or frame rate that it does not list, and shall continue to operate. A controller should connect a talker only to a listener that lists the format the talker sends.
 
@@ -101,7 +101,9 @@ The picture sizes and frame rates that this profile requires depend on the rate 
 | 1 Gb/s | 1080p at 60 frames per second | 720p at 30 frames per second |
 | 2.5 Gb/s or faster | 2160p at 30 frames per second, and 1080p at 60 | 1080p at 30 frames per second |
 
-A listener shall accept every named picture size up to the one in the table, at every frame rate up to the one in the table. It shall do so in raw video, in MJPEG, and in every other compressed format that it lists, as far as the format carries the picture size. MJPEG does not carry 2160p, so that size applies to a listener that accepts H.264.
+A listener shall accept every named picture size up to the one in the table. It shall do so in raw video, in MJPEG, and in every other compressed format that it lists, as far as the format carries the picture size. MJPEG does not carry 2160p, so that size applies to a listener that accepts H.264.
+
+In a compressed format, a listener shall accept each of these picture sizes at every frame rate up to the one in the table. A listener lists each raw video format by its frame rate (§5), so in raw video it shall accept each picture size at 24, 25 and 30 frames per second without the pull-down. Every other frame rate is optional in raw video, as is the pull-down.
 
 **Talkers.** On each port that carries video streams, a talker shall offer at least:
 
@@ -218,6 +220,8 @@ The H.264 stream format (Annex I.2.5.3) identifies only the format itself, with 
 
 The raw video stream format (Annex I.2.9) carries the picture size, the frame rate, the sampling, the sample size and the colour space, so a listener lists each raw video format it accepts.
 
+A STREAM_INPUT descriptor holds at most 46 formats (IEEE 1722.1-2021 §7.2.6). A listener that accepts more formats than one descriptor holds may divide them among several STREAM_INPUTs, and shall list each format it accepts in at least one of them. A controller shall look for a format among all the STREAM_INPUTs of a listener.
+
 Neither compressed stream format includes the frame rate, and the H.264 stream format does not include the picture size, so the entity model states both.
 
 **Entity model.** A device may carry its formats in one stream or in separate streams. A talker and a listener shall describe each video stream with the following descriptors of IEEE 1722.1-2021:
@@ -248,7 +252,7 @@ A `path_latency` of 0 means that the delay is not stated. A talker shall therefo
 
 Where the signal source of a cluster is its VIDEO_UNIT, its `block_latency` shall have the same value as its `path_latency`.
 
-This profile does not specify the colour space fields of an MJPEG or H264 cluster, because the stream carries its own sampling and range. A listener that lists a frame rate shall accept every lower frame rate at that picture size. On a listener, the current size and the current sampling rate state the format it prefers and do not limit what it accepts.
+This profile does not specify the colour space fields of an MJPEG or H264 cluster, because the stream carries its own sampling and range. A listener that lists a frame rate for MJPEG or H.264 shall accept every lower frame rate at that picture size. On a listener, the current size and the current sampling rate state the format it prefers and do not limit what it accepts.
 
 The current sampling rate of a talker is a nominal frame rate. A talker shall send no more frames in a second than this rate, and may send fewer, for example where its encoder is slower at a large picture size.
 
@@ -324,7 +328,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | BV-37 | States the format, picture size and frame rate in use in its descriptors, whatever means selected them, with the MJPEG and raw video picture size the same in the stream format and the cluster | M | §5 |
 | BV-40 | For MJPEG and H.264, transfers every AVTPDU of a frame to the MAC layer no later than the frame's presentation time minus the stream's maximum transit time, and sends no AVTPDU of a frame that it cannot send complete by then | M | §4 |
 | BV-44 | Offers raw video in RVF with the active picture only, in at least 4:2:2 at 8 bits per sample in BT.709, with the samples in the order Cb, Y0, Cr, Y1 | M | §1.1 |
-| BV-45 | Offers raw video at 240p at 30 frames per second or below, including where it also offers a larger size | M | §2 |
+| BV-45 | Offers raw video at 240p at 24, 25 or 30 frames per second without the pull-down, including where it also offers a larger size | M | §2 |
 | BV-46 | On a port at 1 Gb/s, offers 1080p in a compressed format, and on a port at 2.5 Gb/s or faster offers it at up to 60 frames per second, or offers the largest named picture size and the highest frame rate its source provides | M | §2 |
 | BV-47 | Where it offers a larger picture size in a format, also offers each smaller named size down to 720p in MJPEG and H.264 and to 240p in raw video | M | §2 |
 | BV-48 | Sends no pixel depth, pixel format or colour space that IEEE 1722-2016 defines and neither this profile nor the Extended Video Profile specifies; any that either profile specifies is allowed | M | §1.1 |
@@ -346,10 +350,10 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | BV-24 | Accepts any MJPEG or H.264 stream within the reservation limit of §4 for the link rate of its port | M | §4 |
 | BV-25 | Presents each MJPEG or H.264 frame at its presentation time, and drops any frame that arrives incomplete | M | §4 |
 | BV-26 | Handles each frame at the picture size it was sent in | M | §2 |
-| BV-27 | Lists each format it accepts among the formats of its STREAM_INPUT descriptor, with both MJPEG types at each picture size it accepts, and each raw video picture size and frame rate it accepts | M | §5 |
-| BV-38 | Accepts every frame rate up to the one that §2 requires for the link rate of its port, and every frame rate below one it lists | M | §2, §5 |
+| BV-27 | Lists each format it accepts among the formats of a STREAM_INPUT descriptor, with both MJPEG types at each picture size it accepts, and each raw video picture size and frame rate it accepts | M | §5 |
+| BV-38 | In MJPEG and H.264, accepts every frame rate up to the one that §2 requires for the link rate of its port, and every frame rate below one it lists | M | §2, §5 |
 | BV-39 | Ignores a stream in a format, picture size or frame rate that it does not list, and continues to operate | M | §1 |
-| BV-54 | Accepts raw video in the format of §1.1 at every named picture size and frame rate up to those that §2 requires for the link rate of its port: 240p at 30 frames per second at 100 Mb/s, 720p at 30 at 1 Gb/s, and 1080p at 30 at 2.5 Gb/s or faster | M | §2 |
+| BV-54 | Accepts raw video in the format of §1.1 at 24, 25 and 30 frames per second without the pull-down, at every named picture size up to the one that §2 requires for the link rate of its port: 240p at 100 Mb/s, 720p at 1 Gb/s, and 1080p at 2.5 Gb/s or faster | M | §2 |
 | BV-55 | Accepts, in MJPEG and in every other compressed format it lists, every named picture size and frame rate that the format carries up to those that §2 requires for the link rate of its port: 720p at 30 frames per second at 100 Mb/s, 1080p at 60 at 1 Gb/s, and 2160p at 30 and 1080p at 60 at 2.5 Gb/s or faster | M | §2 |
 | BV-56 | If it accepts H.264, decodes the Constrained Baseline profile up to level 4.2 on a port at 1 Gb/s, and up to level 5.1 on a port at 2.5 Gb/s or faster | M | §1.3 |
 | BV-57 | Presents each line of raw video at its presentation time, or each whole picture at the presentation time of its last line, keeps its line and frame timing through a lost AVTPDU, takes the position of each AVTPDU from `line_number` and `i_seq_num`, and ignores padding | M | §4.1 |
