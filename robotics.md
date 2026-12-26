@@ -23,7 +23,7 @@ Control laws, kinematics, perception algorithms, and system-level functional saf
 ### 1.1 Roles
 
 - **Bridge:** an IEEE 802.1Q / TSN bridge (a standalone switch, zonal switch, or Linux TSN bridge) that forwards robotics, AVB, and best-effort frames, relays IEEE 802.1AS time, and enforces traffic shaping and ingress policing.
-- **Controller:** a compute node that receives cyclic joint state and sensor streams, computes motion targets, and transmits cyclic command streams paced by Working Clock time.
+- **Controller:** a compute node that receives cyclic joint state and sensor streams, computes motion targets, and transmits cyclic command streams paced by Working Clock time. In this profile "controller" alone means this role. An ATDECC controller (IEEE 1722.1-2021) is always named as such.
 - **Safety supervisor:** a logical role (hosted on a dedicated safety MCU or on the controller) that monitors system health and periodically emits `SafetyHeartbeat` frames that authorize torque enablement separately for each logical safety group.
 - **Actuator or zonal endpoint:** a single-joint motor controller, sensor node, or zonal gateway that receives command and heartbeat frames, enforces the safety state machine, latches physical outputs at Working Clock deadlines, and emits telemetry frames.
 
@@ -424,11 +424,11 @@ Init -> Armed -> Active -> CommandCoast (<= max_missed_cycles) -> Damping (dampi
 
 ### 6.2 IEEE 1722.1 ATDECC Role
 
-Every zonal controller, smart actuator, and modular end-effector shall run an IEEE 1722.1-2021 Entity on priority 0 (best effort):
+Every zonal endpoint, smart actuator, and modular end-effector shall run an IEEE 1722.1-2021 Entity on priority 0 (best effort):
 
 - **ADP:** advertises `entity_id` and `entity_model_id`, for verifying the topology and detecting hot-swapped tools.
 - **AEM descriptors:** `STREAM_INPUT` and `STREAM_OUTPUT` descriptors declare cyclic robotics streams using the TSCF stream format of IEEE 1722-2016 Annex I.2.7 (`t0v = 1`, `type_0 = ACF_GPC`), `SENSOR_CLUSTER` descriptors with the vendor format `format_eui48 = 8C:1F:64:36:C0:08`, and `SENSOR_MAP` descriptors with `mapping_stream_signal = 0`, as in §7 of the Robotics TSCF Streams Profile. `CONTROL` descriptors expose non-real-time parameters (homing, calibration offsets, gain limits, `damping_kd`, `damping_max_torque`, fault reset, and brake control). `MEMORY_OBJECT` descriptors store read-only kinematic/URDF metadata, calibration tables, and OTA firmware update images.
-- **AECP unsolicited notifications:** endpoints report thermal warnings, fault flag transitions, and safety state changes asynchronously to registered controllers.
+- **AECP unsolicited notifications:** endpoints report thermal warnings, fault flag transitions, and safety state changes asynchronously to registered ATDECC controllers.
 
 ---
 
