@@ -281,7 +281,10 @@ Each 24-octet `JointState` slot begins at offset `16 + slot_index * 24`:
 | 8 | `0x0100` | `OVERTEMP` | Thermal limit exceeded |
 | 9 | `0x0200` | `OVERCURRENT` | Phase or bus overcurrent protection tripped |
 | 10 | `0x0400` | `BUS_VOLTAGE` | DC bus undervoltage or regenerative overvoltage trip |
-| 11 to 15 | `0xF800` | Reserved | Shall be set to 0 on transmit and ignored on receive |
+| 11 | `0x0800` | `JOINT_UNREACHABLE` | The endpoint has lost contact with the device that drives this joint |
+| 12 to 15 | `0xF000` | Reserved | Shall be set to 0 on transmit and ignored on receive |
+
+**Unreachable joint.** A zonal endpoint may report a joint that a separate device drives, and that it reaches over a local bus. When the endpoint loses contact with that device, it shall set `JOINT_UNREACHABLE` in the joint's slot and shall report the joint's `safety_state` as SafeTorqueOff. SafeTorqueOff then means only that the endpoint commands no torque, because the endpoint cannot know the true state of the joint. While the flag is set, the measured fields of the slot (`position_rad`, `velocity_rad_s`, `torque_meas_nm`, `temp_c_ddeg`, `bus_voltage_cv` and `obs_offset_ns`) are not valid, and a receiver shall not use them. The endpoint shall keep the flag set, and the joint in SafeTorqueOff, until it reaches the device again and the fault is cleared as §5.4 specifies for leaving SafeTorqueOff. An endpoint that drives its joint itself shall not set this flag.
 
 **`status_flags` bit assignments (16-bit field):**
 
@@ -455,6 +458,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | ROBO-21 | When it is a controller, implements the Domain 1 Working Clock as the AVB Core Profile specifies (§2.2, §2.4), with support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6` | M | §2.1, §2.2 |
 | ROBO-22 | Sends `SafetyHeartbeat` as an `ACF_GPC` message with `gpc_msg_id = 8C:1F:64:36:C0:08`, in TSCF with `tv = 1` and `avtp_timestamp = (tx_time_ns + max_transit_time_ns) mod 2^32` when the stream is described through ATDECC | M | §4.1, §4.2 |
 | ROBO-23 | Encodes multi-octet integer fields big-endian and `float32` fields as IEEE 754 binary32, big-endian, sets the reserved bits of `system_flags` and `command_flags` to 0, and ignores the reserved bits of `fault_flags` and `status_flags` | M | §4.3 |
+| ROBO-30 | Does not use the measured fields of a `JointState` slot that has `JOINT_UNREACHABLE` set | M | §4.3.3 |
 | | **Actuator and Zonal Endpoint** | | |
 | ROBO-13 | Synchronizes to the Domain 1 Working Clock as the AVB Core Profile specifies (§2.2, §2.4), with support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, a steady-state Pdelay interval of at most 1 s, outlier filtering, and `max_clock_holdover_ns` enforcement | M | §2.1 to §2.3 |
 | ROBO-14 | Decodes `JointCommandArray` at its configured `slot_index`, checking the CRC-32C (covering `data_id`, `gpc_msg_id`, and `t_exec`), the `t_exec` window, a monotonic `cycle_counter` with the §5.2 restart rules, and finite floats | M | §4.3.2, §5.1, §5.2 |
@@ -467,6 +471,7 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | ROBO-26 | Latches each accepted command into its local control loop at the command's `t_exec` | M | §4.1, §5.4 |
 | ROBO-27 | Supports configuring the safety parameters of §5.3 per joint or per group, and uses the §5.3 default for each parameter that is not specified | M | §5.3 |
 | ROBO-28 | If it is dynamically attached or hot-swappable, acquires its stream multicast addresses with MAAP, and does not reuse a persisted MAAP address without first re-acquiring or defending it on link-up | M | §6.1 |
+| ROBO-29 | If it reports a joint that a separate device drives, sets `JOINT_UNREACHABLE` and reports SafeTorqueOff for that joint when it loses contact with the device, until it reaches the device again and the fault is cleared, and sets the flag in no other case | M | §4.3.3 |
 
 ---
 
@@ -575,7 +580,7 @@ The gateway runs the actuator safety state machine (§5.4) for each joint and dr
 | SafeTorqueOff | Switch on disabled, with the brake engaged |
 
 - **Drive faults.** The gateway reads the statusword `0x6041` and the error code `0x603F` of each drive and sets `OVERTEMP`, `OVERCURRENT` or `BUS_VOLTAGE` in the joint's `fault_flags`. A drive in its fault state is reported as SafeTorqueOff.
-- **Loss of a drive.** When a drive stops answering or the segment is broken, the gateway reports each joint it can no longer reach as SafeTorqueOff and sends an unsolicited notification (§6.2). This draft has no fault flag for a device that is lost behind a gateway.
+- **Loss of a drive.** When a drive stops answering or the segment is broken, the gateway sets `JOINT_UNREACHABLE` (§4.3.3) for each joint it can no longer reach, reports the joint as SafeTorqueOff, and sends an unsolicited notification (§6.2).
 - **Loss of the gateway.** A drive stops by its own process data watchdog when the frames of the segment stop. The watchdog period is set no longer than the time this profile allows an actuator before it enters Damping.
 - **Integrity.** The gateway verifies the CRC-32C of this profile (§5.1), and that protection ends there. On the segment, the frame check sequence and the working counter of EtherCAT detect errors. A safety case covers the gateway and the segment as part of the path.
 - **Functional safety.** Safety over EtherCAT (IEC 61784-3-12) is outside this annex. The hardware Safe Torque Off line of each drive is wired as for any other actuator and does not depend on the gateway.
