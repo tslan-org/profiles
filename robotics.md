@@ -56,7 +56,7 @@ A robot often carries microphones, speakers, and cameras alongside its control l
 - **Bounded interference:** Priority 7 and SR Class C, the only robotics traffic above SR Classes A and B, are shaped (by CBS, or by a bounded TAS window) and policed on ingress. This keeps the total reserved plus gated bandwidth within 75% of the port rate, and keeps SR Class A latency within Class A's 2 ms budget over all of the robot's trunk hops (§3.2). Priorities 5 and 4 are below SR Classes A and B. AVB media streams are not expected to traverse the narrow 100 Mb/s limb daisy-chains.
 - **Robotics TSCF Streams Profile:** this profile's `JointCommandArray` and `JointStateArray` streams are control streams (`ACF_GPC`, `gpc_msg_id = 8C:1F:64:36:C0:08`) of the Robotics TSCF Streams Profile (`robotics_tscf.md`). IMUs, force/torque sensors, and tactile maps may use that profile's `ACF_SENSOR` sensor and event streams and its SR classes (this profile's §3.1).
 - **Wireless and Lite profiles:** Robotics endpoints that connect over Wi-Fi (such as an untethered operator console or an auxiliary wireless sensor) follow the **AVB Wireless Profile** on the wireless hop. Auxiliary AVB media endpoints without a full TSN bridge may use the **AVB Lite Profile**, while closed-loop actuation remains on wired TSN links that meet Tier 1 or Tier 2.
-- **EtherCAT devices:** drives and sensors on an EtherCAT segment may be attached through a gateway that is a zonal endpoint of this profile (Annex B).
+- **EtherCAT devices:** drives and sensors on an EtherCAT segment may be attached through a gateway that is a zonal endpoint of this profile (Annex B). Annex C compares EtherCAT with this profile.
 - **DDS-TSN:** DDS traffic without a reservation (such as ROS 2 over DDS) runs at priority 0 (§3.1). DDS applications that need reserved delivery between compute nodes may describe their streams with OMG DDS Extensions for Time Sensitive Networking (DDS-TSN) 1.0 and reserve them in SR Class A or B, either through MSRP (the fully distributed model of IEEE 802.1Q-2022 Clause 46) or through static bridge configuration, within the 75% port budget (§3.2). The DDS-TSN traffic specification supplies the MSRP TSpec: `max_bytes_per_sample` (plus the IP and UDP headers, when the stream runs over UDP/IP) sets `MaxFrameSize`, and `MaxIntervalFrames` is the largest number of frames, one per fragment, that the talker sends in any one class measurement interval. The talker tags each frame with the stream's VLAN and priority and sends it to the stream's group destination MAC address (§6.1), either directly over Ethernet (DDS-TSN Annex A) or over UDP/IP with the end station transforming the stream (DDS-TSN §8.3.2), because this profile does not require bridges to identify streams by their IP and UDP header fields. Like perception streams, these streams are kept off limb ports (§3.3). SR Class C and priority 7 remain dedicated to the streams of this profile and of the Robotics TSCF Streams Profile, and DDS-TSN defines no end-to-end integrity, so actuator commands and safety heartbeats stay on the frames defined in §4 and §5 (informative).
 
 ### 1.5 Draft Notes (informative)
@@ -599,3 +599,58 @@ A device of the segment that is not a drive, such as a force and torque sensor o
 - The gateway is a single point of failure for every joint of its segment.
 - A segment adds at least `T_ecat + T_gw` to the command path and up to `T_ecat` to the state path. The round-trip budget of §3.2 includes both.
 - The joints behind a gateway share its conformance tier and its network link, so a fault on that link stops all of them.
+
+---
+
+## Annex C. Comparison with EtherCAT (informative)
+
+This annex helps a designer choose between this profile and EtherCAT for each part of a robot. It adds no requirements. The two solve different problems: EtherCAT is a fieldbus for one controller and its devices, and this profile lets control, perception and media share one switched network. The trademark notice of Annex B applies here too.
+
+The statements about EtherCAT come from public material of the EtherCAT Technology Group (ETG) and its suppliers, listed in C.4. Figures marked as published are those organizations' own and have not been measured for this profile. The figures for this profile are calculated in §3.2 and have not been measured either.
+
+### C.1 Side by Side
+
+| Subject | EtherCAT | This profile |
+|---------|----------|--------------|
+| Topology | Line, tree or star without switches, with up to 65,535 devices on a segment [1]. Only the main device originates frames, and each device reads and writes its data as the frame passes [1] | A switched network of bridges and endpoints (§1.1). Any endpoint can send streams, and several controllers can share the network |
+| Cycle time | Designed for cycles of 100 µs or less [1]. Published figure: communication with 100 servo axes takes 100 µs [2] | 1 to 4 kHz loops (§1). Each bridge stores and forwards the frame: a 7-slot command takes 20.32 µs per hop at 100 Mb/s, plus up to 46.40 µs of blocking in Tier 1 (§3.2) |
+| Synchronization | Distributed clocks, with a published jitter well below 1 µs [1] | IEEE 802.1AS Working Clock, shared by drives, sensors and cameras (§2.1). This profile states no figure for its accuracy |
+| Mixed traffic | Other Ethernet traffic is tunneled through the segment without disturbing the process data [1]. The base rate is 100 Mb/s, and EtherCAT G raises it to 1 Gb/s or 10 Gb/s [3] | Control, AVB media, perception and best-effort traffic share the links, with reserved bandwidth and bounded interference (§3) |
+| Safety integrity | Safety over EtherCAT (IEC 61784-3-12) is a safety protocol developed to IEC 61508 SIL 3 and approved by a notified body [4] | CRC-32C, counters and a safety state machine on a black channel (§5). They carry no SIL or PL claim by themselves (§5.4) |
+| Cable redundancy | A second port on the main device closes the line into a ring, with a published recovery time below 15 µs [1] | Optional frame replication (IEEE 802.1CB) on Tier 2 torso rings (§1.2) |
+| Hardware | The main device uses a standard Ethernet port. Every other device needs an EtherCAT controller, as a chip, in an FPGA or in a microcontroller [1] | Endpoints need IEEE 802.1AS and the framing of §4. Bridges need shaping and ingress policing (§1.2) |
+| Availability | An established market: Beckhoff reports 3,000 registered vendors [3], and manufacturers have to run a conformance test before they sell a device [1] | A draft. No version has been ratified, so there is no base of certified devices to choose from |
+
+### C.2 Where Each Fits
+
+EtherCAT is the better fit when:
+
+- the drives and sensors have to be bought now, from several suppliers;
+- the task is one controller closing fast loops over many axes, particularly above 4 kHz or on long daisy chains at 100 Mb/s, where a store-and-forward delay at each hop costs the most;
+- the safety case needs a safety protocol that has already been assessed.
+
+This profile is the better fit when:
+
+- cameras, LiDAR, microphones and control loops share trunks, and media must not delay control;
+- actuation and perception need one time base across the whole robot;
+- several computers send or receive the same streams, or tools are discovered and connected as separate network endpoints (§6);
+- each joint runs its own impedance loop from the gains in the command (§4.3.2).
+
+Neither list decides the matter alone. EtherCAT also supports connecting parts of a segment while it runs (Hot Connect) [1] and, at the rates of EtherCAT G, can carry images [6], and this profile can also run a single limb.
+
+### C.3 Using Both
+
+A robot can keep EtherCAT for its limbs and use this profile for its trunks, joined by the gateway of Annex B. This gives access to existing drives, at the cost of the added delay and the single point of failure described in B.6. Annex B does not cover carrying Safety over EtherCAT through that gateway.
+
+The ETG also defines a way to connect EtherCAT segments to their main device over a TSN network, with the devices of the segments unchanged (ETG.1700) [5]. It addresses a different need: it extends one EtherCAT system across a TSN network, while the gateway presents the drives as endpoints of this profile.
+
+### C.4 Sources
+
+Read in December 2026:
+
+1. ETG, [EtherCAT, the Ethernet Fieldbus](https://ethercat.org/en/technology.html)
+2. Beckhoff, [AX5000 user manual, System properties](https://infosys.beckhoff.com/content/1033/ax5000_usermanual/13129626251.html)
+3. Beckhoff, [EtherCAT](https://www.beckhoff.com/en-en/products/i-o/ethercat/)
+4. ETG, [Safety over EtherCAT Overview](https://ethercat.org/download/documents/Safety_over_EtherCAT_Overview.pdf)
+5. ETG, [EtherCAT and TSN Introduction](https://www.ethercat.org/download/EtherCAT_and_TSN_Introduction_EN.pdf)
+6. Beckhoff, [EtherCAT G](https://www.beckhoff.com/ethercatg/)
