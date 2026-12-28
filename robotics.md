@@ -524,7 +524,7 @@ Wheeled autonomous vehicles and heavy mobile robots have lower mechanical resona
 
 ## Annex B. Gateway to an EtherCAT Segment (informative)
 
-Many drives and sensors available for robots use EtherCAT (IEC 61158 Type 12, IEC 61784-2 CPF 12). This annex describes how a gateway attaches a segment of such devices to a network of this profile. It adds no requirements: the gateway is a zonal endpoint (§1.1), and the requirements of this profile for an actuator or zonal endpoint apply to it for each joint behind it.
+Many drives and sensors available for robots use EtherCAT (IEC 61158 Type 12, and CPF 12 in IEC 61784-2-12). This annex describes how a gateway attaches a segment of such devices to a network of this profile. It adds no requirements: the gateway is a zonal endpoint (§1.1), and the requirements of this profile for an actuator or zonal endpoint apply to it for each joint behind it.
 
 EtherCAT is a registered trademark and patented technology, licensed by Beckhoff Automation GmbH, Germany.
 
@@ -532,7 +532,7 @@ EtherCAT is a registered trademark and patented technology, licensed by Beckhoff
 
 The gateway has a port on the network of this profile and a port that is the master of an EtherCAT segment. It ends the streams of this profile and exchanges process data with the devices of the segment.
 
-- EtherCAT frames stay on the segment. A device of the segment changes each frame as the frame passes through it, and a bridge of this profile forwards a frame only after receiving all of it, so the frames cannot be carried across the network.
+- EtherCAT frames stay on the segment. The gateway does not forward them, and this profile does not define a way to carry them across the network. The EtherCAT Technology Group defines one for TSN networks in general (ETG.1700), which this annex does not use.
 - The streams of this profile stay on the network. The devices of the segment do not see them, and they do not run IEEE 802.1AS or IEEE 1722.1.
 - To a controller, the gateway is an endpoint with one slot for each joint (§6.1). The controller does not need to know that EtherCAT is behind it.
 - The gateway declares the conformance tier (§1.2) that its network port meets.
