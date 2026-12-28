@@ -34,7 +34,7 @@ Each bridge or endpoint implementation shall declare one of two conformance tier
 | Tier | Typical Hardware | Required Mechanisms | Worst-Case Limb Latency Constraint |
 |------|------------------|---------------------|------------------------------------|
 | **Tier 1 (Baseline)** | Gigabit trunks, Linux endpoints (such as the `igc` driver) or embedded prototypes, 100 Mb/s limb links with a bounded MTU | IEEE 802.1AS, 802.1Q VLAN/PCP, CBS (802.1Qav), PSFP (802.1Qci) on bridges, §5 E2E integrity | Shall satisfy the store-and-forward cycle budget of §3.2 |
-| **Tier 2 (Hard-Cyclic)** | Production TSN switches and limb daisy-chains (100BASE-T1, 1000BASE-T1) | All Tier 1 mechanisms, plus TAS (802.1Qbv) and Frame Preemption (802.1Qbu / 802.3br); optional FRER (802.1CB) on torso rings and optional draft P802.1ASds on 10BASE-T1S hands | Sub-cycle deterministic delivery across multi-hop limb chains |
+| **Tier 2 (Hard-Cyclic)** | Production TSN switches and limb daisy-chains (100BASE-T1, 1000BASE-T1) | All Tier 1 mechanisms, plus TAS (802.1Qbv); recommended Frame Preemption (802.1Qbu / 802.3br); optional FRER (802.1CB) on torso rings and optional draft P802.1ASds on 10BASE-T1S hands | Sub-cycle deterministic delivery across multi-hop limb chains |
 
 ### 1.3 Physical Zones and Logical Safety Groups
 
@@ -114,7 +114,7 @@ Per IEEE 802.1Q-2022 §34.5 b) and Annex L.1 NOTE 2, an unshaped strict-priority
 
 Bridges shall support the eight priorities of the table below and shall configure their Traffic Class Table (IEEE 802.1Q-2022 §12.6.3) and Transmission Selection Algorithm Table (IEEE 802.1Q-2022 §12.20.2) so that priority 7 and SR Class C have shaped queues above those of SR Classes A and B, while priorities 5 and 4 keep the unshaped queues that IEEE 802.1Q-2022 Table 34-1 assigns them, below SR Classes A and B:
 
-| Priority | Traffic Class | Queue / Shaper Mechanism | Tier 2 Preemption | Workload |
+| Priority | Traffic Class | Queue / Shaper Mechanism | With Frame Preemption | Workload |
 |----------|---------------|--------------------------|-------------------|----------|
 | **7** | Safety | CBS (small static idle slope) + PSFP | Express | `SafetyHeartbeat`, E-Stop / STO control frames (bounded burst) |
 | **6** | SR Class C | CBS (802.1Qav) + PSFP, with TAS in Tier 2 | Express | Cyclic actuator command and telemetry streams (1 to 4 kHz); contact, slip, and joint fault events; tactile events; IMU and force/torque streams that feed a control loop |
@@ -142,7 +142,7 @@ From the highest queue down, the queues are the same as in the Robotics TSCF Str
 
 On a four-queue port, a priority 7 frame waits behind any Class C frames already queued: about 20 µs for each 7-slot limb command at 100 Mb/s (§3.2), and, in Tier 2, where the Class C gate opens only during the Class C window, up to one `T_cycle`. Both delays stay well within `heartbeat_timeout_ns` (50 ms by default, §5.3) (informative).
 
-**gPTP frames are untagged.** Per IEEE 802.1AS-2020 §11.3.3, frames carrying IEEE 802.1AS messages shall not carry a VLAN tag or a priority tag. They are link-local (destination MAC `01:80:C2:00:00:0E`, EtherType `0x88F7`) and therefore do not appear in the VLAN priority table above. Bridges shall map untagged gPTP frames internally to their highest transmit priority (the express queue in Tier 2) and exempt them from the VLAN CBS idle-slope rule (gPTP frames do not consume the idle slope of priority 7).
+**gPTP frames are untagged.** Per IEEE 802.1AS-2020 §11.3.3, frames carrying IEEE 802.1AS messages shall not carry a VLAN tag or a priority tag. They are link-local (destination MAC `01:80:C2:00:00:0E`, EtherType `0x88F7`) and therefore do not appear in the VLAN priority table above. Bridges shall map untagged gPTP frames internally to their highest transmit priority (the express queue on a port that uses Frame Preemption) and exempt them from the VLAN CBS idle-slope rule (gPTP frames do not consume the idle slope of priority 7).
 
 A Sync and Follow_Up pair occupies about 198 octets on the wire per Sync interval per domain (~0.20 Mb/s per domain at `-7`), so even with Domain 0, Domain 1, and Domain 2 (Hot Standby) active, plus Pdelay exchanges, the total gPTP load on the wire stays under 0.7 Mb/s, and its interference with the CBS classes is negligible (informative).
 
@@ -153,6 +153,8 @@ A Sync and Follow_Up pair occupies about 198 octets on the wire per Sync interva
 - CBS idle slopes for priority 7 and for the SR Class C reservations of core body streams shall be statically pre-configured on bridges at boot (as in IEEE 802.1DG and IEC/IEEE 60802), so that closed-loop control does not wait for dynamic reservations.
 - SR Class A and Class B (priorities 3 and 2), including the robotics sensor streams they carry, obtain their idle slopes through MSRP reservations as specified in IEEE 802.1BA, or through static bridge configuration when MSRP is disabled.
 - On any port that carries both robotics and AVB SR traffic, the sum of the idle slopes of priority 7 and SR Class C, any Tier 2 TAS exclusive-window duty cycle (`(W_ctrl + W_guard) / T_cycle`), and all SR Class A and B reservations shall not exceed **75% of the port transmit rate**.
+- A Tier 2 bridge should support Frame Preemption (802.1Qbu / 802.3br) on its trunk and limb ports, with priorities 7 and 6 express and all other priorities preemptable. It conforms without it.
+- On every Tier 2 port, `W_guard` shall be at least the wire time of the largest frame, or non-preemptable part of a frame, from another queue that can still be in transmission when the Class C window opens. Without Frame Preemption, this is the largest frame permitted in any other queue of the port: for 1,522 octets tagged, 12.34 µs at 1 Gb/s or 123.36 µs at 100 Mb/s, and for 560 octets tagged, 46.40 µs at 100 Mb/s.
 
 #### AVB SR Class Coexistence Latency (IEEE 802.1Q-2022 Annex L.3)
 
@@ -444,9 +446,10 @@ In the Status column, M is mandatory, R is recommended and O is optional.
 | ROBO-01 | Relays IEEE 802.1AS Domain 1 (Working Clock) as the AVB Core Profile specifies (§2.2, §2.4), with fixed port roles, support for `initialLogPdelayReqInterval = -5` and `initialLogSyncInterval` of `-7` and `-6`, and a steady-state Pdelay interval of at most 1 s | M | §2.1, §2.2 |
 | ROBO-02 | When it is the Working Clock grandmaster, keeps to the grandmaster rules of the AVB Core Profile (§2.4) while any actuator is armed or active | M | §2.1 |
 | ROBO-03 | Runs IEEE 802.1AS Domain 0 with BTCA active whenever AVB media endpoints are present | M | §2.1 |
-| ROBO-04 | Transmits and receives gPTP frames untagged, at the highest internal priority (express in Tier 2) | M | §3.1 |
+| ROBO-04 | Transmits and receives gPTP frames untagged, at the highest internal priority (express on a port that uses Frame Preemption) | M | §3.1 |
 | ROBO-05 | Supports 8 priorities, preserves priorities 3 and 2 for SR Classes A and B, supports SR Class C at priority 6, places no unshaped strict-priority queue above priorities 2 and 3, maps priorities to queues as §3.1 specifies for ports with eight and with four queues, and carries robotics control traffic in SR Class C, on VID 2 or on the Robotics Control VLAN (VID 3) | M | §3.1 |
-| ROBO-06 | Configures static CBS idle slopes for priority 7 and for the SR Class C reservations of core body streams, keeps the total shaped plus gated bandwidth within 75% of the port rate, and enforces either the Tier 1 store-and-forward cycle bounds or Tier 2 TAS plus Frame Preemption | M | §1.2, §3.2 |
+| ROBO-06 | Configures static CBS idle slopes for priority 7 and for the SR Class C reservations of core body streams, keeps the total shaped plus gated bandwidth within 75% of the port rate, and enforces either the Tier 1 store-and-forward cycle bounds or Tier 2 TAS with a guard band sized as §3.2 specifies | M | §1.2, §3.2 |
+| ROBO-31 | In Tier 2, supports Frame Preemption (802.1Qbu / 802.3br) on its trunk and limb ports, with priorities 7 and 6 express and all other priorities preemptable | R | §1.2, §3.2 |
 | ROBO-07 | Enforces PSFP (802.1Qci) or equivalent ingress policing on every port, including the controller and safety supervisor ports, and isolates perception streams from limb ports | M | §3.3 |
 | ROBO-20 | Does not let an external service, tether, or docking port join Domain 1 as a `TimeReceiverPort` | M | §2.2 |
 | | **Controller and Safety Supervisor** | | |
@@ -515,7 +518,7 @@ Wheeled autonomous vehicles and heavy mobile robots have lower mechanical resona
 | Ultrasonic / short-range proximity | 20 to 50 Hz | 20 to 50 Hz plus close-contact alert event stream | < 5 to 10 ms (alert) | 6 (SR C, alert), 2 (SR B, stream) | Low-speed parking, docking, and bumper-proximity reflexes |
 | ADAS sensor fusion and path planning | Internal to compute | 20 to 50 Hz (20 to 50 ms) | 20 to 50 ms | Internal | Computes drivable trajectories and longitudinal and lateral targets for the 500 Hz to 1 kHz drive-by-wire controller |
 
-- **Coexistence and redundancy:** Because ADAS drive-by-wire loops run at 500 Hz to 1 kHz (1 to 2 ms cycles) while multi-camera and LiDAR perception consumes hundreds of megabits per second on gigabit trunks, Tier 1 (1 Gb/s trunks with CBS + PSFP) meets automotive latency bounds. Tier 2 adds TAS (802.1Qbv), Frame Preemption (802.1Qbu / 802.3br), and optional FRER (802.1CB) plus 802.1AS-2025 Hot Standby on safety-critical steer-by-wire and brake-by-wire paths.
+- **Coexistence and redundancy:** Because ADAS drive-by-wire loops run at 500 Hz to 1 kHz (1 to 2 ms cycles) while multi-camera and LiDAR perception consumes hundreds of megabits per second on gigabit trunks, Tier 1 (1 Gb/s trunks with CBS + PSFP) meets automotive latency bounds. Tier 2 adds TAS (802.1Qbv), recommended Frame Preemption (802.1Qbu / 802.3br), and optional FRER (802.1CB) plus 802.1AS-2025 Hot Standby on safety-critical steer-by-wire and brake-by-wire paths.
 
 ---
 
