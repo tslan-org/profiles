@@ -215,7 +215,7 @@ All robotics control, telemetry, and safety heartbeat frames shall be transporte
 
 ### 4.2 Protocol Identifier (`gpc_msg_id`)
 
-Every robotics `ACF_GPC` message shall use the same 48-bit `gpc_msg_id`, allocated from Scramble Tools' IEEE MA-S registry (`8C:1F:64:36:C0:08`, sent on the wire as `8C 1F 64 36 C0 08`), and shall pair it with a 1-octet `message_kind` in the robotics cycle header.
+Every robotics `ACF_GPC` message shall use the same 48-bit `gpc_msg_id`, allocated from the MA-S of the AVB Lite Profile (`8C:1F:64:36:C0:08`, sent on the wire as `8C 1F 64 36 C0 08`), and shall pair it with a 1-octet `message_kind` in the robotics cycle header.
 
 ### 4.3 Payload Layouts
 
