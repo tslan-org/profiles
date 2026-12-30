@@ -65,7 +65,7 @@ Points open in this draft:
 
 - Clause citations to IEEE 802.1AS have been verified against IEEE 802.1AS-2020; the clause numbers should be re-checked against IEEE 802.1AS-2025 once that document is available.
 - IEEE P802.1ASds (a draft amendment for half-duplex and 10BASE-T1S timing) is in IEEE Standards Association ballot and is referenced only as optional forward guidance.
-- IEEE 1722.1 AEM vendor control types for robotics-specific parameters (homing, calibration tables, per-joint gain and damping limits) will be allocated from the MA-S control-type pool in a later revision.
+- IEEE 1722.1 AEM vendor control types for robotics-specific parameters (homing, calibration tables, per-joint gain and damping limits) will be allocated in a later revision from the control types reserved for tsLAN, `8C:1F:64:36:C1:00:00:00` to `8C:1F:64:36:C1:00:FF:FF`.
 
 ---
 
@@ -215,7 +215,7 @@ All robotics control, telemetry, and safety heartbeat frames shall be transporte
 
 ### 4.2 Protocol Identifier (`gpc_msg_id`)
 
-Every robotics `ACF_GPC` message shall use the same 48-bit `gpc_msg_id`, allocated from the IEEE MA-S that Scramble Tools donated to tsLAN (`8C:1F:64:36:C0:08`, sent on the wire as `8C 1F 64 36 C0 08`), and shall pair it with a 1-octet `message_kind` in the robotics cycle header.
+Every robotics `ACF_GPC` message shall use the same 48-bit `gpc_msg_id`, `8C:1F:64:36:C0:08` (sent on the wire as `8C 1F 64 36 C0 08`), allocated from the range `8C:1F:64:36:C0:00` to `8C:1F:64:36:C0:FF`, which Scramble Tools has reserved for tsLAN, and shall pair it with a 1-octet `message_kind` in the robotics cycle header.
 
 ### 4.3 Payload Layouts
 
