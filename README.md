@@ -87,4 +87,10 @@ A requirement applies to the devices named by the heading above it in the table,
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Copyright (c) 2026 tsLAN.
+
+The profiles and the other text in this repository are licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0), see [LICENSE](LICENSE). You may share and adapt them for any purpose, including commercially, if you credit tsLAN, link to the license and say what you changed.
+
+The code in `scripts/` and `.github/` is licensed under the Apache License 2.0, see [scripts/LICENSE](scripts/LICENSE).
+
+Versions published before this change were also offered under the MIT License, and stay available under it.
